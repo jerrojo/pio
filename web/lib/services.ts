@@ -198,7 +198,7 @@ async function assessScribe(audio: Buffer, turn: Turn, signal: AbortSignal) {
         .map((w) => w.loss.toFixed(2))
         .join(" "),
     );
-    return rescue(evidence, aligned);
+    return rescue(evidence, aligned, response.text);
   } catch (error) {
     if (signal.aborted) throw error;
     console.error("pio-fit-skipped", String(error).slice(0, 80));

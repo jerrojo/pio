@@ -1,6 +1,14 @@
 import { z } from "zod";
 import type { Evidence, Turn, Word } from "./domain.ts";
-import { canon, isFiller, nearWord, pieces, sameWord } from "./words.ts";
+import {
+  canon,
+  isFiller,
+  keysOf,
+  likeness,
+  nearWord,
+  pieces,
+  sameWord,
+} from "./words.ts";
 
 // ElevenLabs Scribe response, limited to the fields Pío relies on.
 const schema = z.object({
@@ -193,8 +201,23 @@ export const alignmentSchema = z.object({
 export function rescue(
   evidence: Evidence,
   alignment: z.infer<typeof alignmentSchema>,
+  // What the recognizer wrote down for the same audio.
+  heard = "",
 ): Evidence {
   const language = evidence.locale;
+  // The aligner fits any speech to the phrase it is given: "sono" fits
+  // "buon" as well as an accented "buon" does. So when the recognizer wrote
+  // other words that look nothing like the missing one, something else was
+  // said in its place, and only a very close fit still counts. Short words
+  // are left alone: two letters say nothing about likeness.
+  const wanted = evidence.words.map((w) => canon(w.text, language));
+  const others = keysOf(heard, language).filter(
+    (word) => !isFiller(word) && !wanted.some((w) => sameWord(w, word)),
+  );
+  const replaced = (word: string) =>
+    word.length >= 4 &&
+    others.length > 0 &&
+    others.every((other) => likeness(other, word) < 0.4);
   const fits = alignment.words.flatMap((w) =>
     pieces(w.text)
       .filter((piece) => canon(piece, language))
@@ -213,7 +236,9 @@ export function rescue(
   )
     return evidence;
   const words = evidence.words.map((word, at) =>
-    word.error === "Omission" && fits[at].long && fits[at].loss < limit
+    word.error === "Omission" &&
+    fits[at].long &&
+    fits[at].loss < (replaced(wanted[at]) ? 0.6 : limit)
       ? {
           ...word,
           error: "None" as const,

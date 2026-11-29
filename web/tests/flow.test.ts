@@ -1111,6 +1111,45 @@ test("words the recognizer missed but that fit the audio are not counted as miss
   assert.deepEqual(other, before);
 });
 
+test("a different word said in its place is not rescued by the fit", async () => {
+  const { rescue } = await import("../lib/scribe-result.ts");
+  const fit = (phrase: string, losses: number[]) => ({
+    loss: 0.8,
+    words: phrase.split(" ").map((text, at) => ({
+      text,
+      start: at * 0.3,
+      end: at * 0.3 + 0.25,
+      loss: losses[at],
+    })),
+  });
+  const missing = (heard: string, phrase: string, losses: number[]) =>
+    rescue(
+      scribeEvidence(said(heard, -0.3), scripted(phrase)),
+      fit(phrase, losses),
+      heard,
+    )
+      .words.filter((w) => w.error === "Omission")
+      .map((w) => w.text);
+  // Heard on real attempts: other words that fit the audio well enough.
+  assert.deepEqual(
+    missing("Sono Pomerito.", "Buon pomeriggio.", [0.67, 0.86]),
+    ["Buon"],
+  );
+  assert.deepEqual(
+    missing("Buen provecho.", "Buon pomeriggio.", [0.77, 1.26]),
+    ["pomeriggio"],
+  );
+  // An accent written with other letters is still the word.
+  assert.deepEqual(
+    missing(
+      "Is mojte ainen Cafe besteyen",
+      "Ich möchte einen Kaffee bestellen.",
+      [0.8, 0.7, 0.9, 0.9, 0.8],
+    ),
+    [],
+  );
+});
+
 test("a phrase that needed help is kept for review until it is said well", async () => {
   const { addPending, winPending, pendingFor, hardToday, readReview } =
     await import("../lib/domain.ts");

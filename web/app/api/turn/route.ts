@@ -96,7 +96,7 @@ export async function POST(request: Request) {
       // How the recording began, as the page measured it.
       (request.headers.get("x-pio-mic") || "")
         .replace(/[^\w.;=-]/g, "")
-        .slice(0, 40),
+        .slice(0, 60),
     );
     // How each word of the phrase came through, as numbers only (x = missing),
     // so the grading can be tuned on real attempts without keeping any speech.

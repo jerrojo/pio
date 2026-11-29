@@ -335,6 +335,14 @@ export function Pio() {
     setPaused(true);
     setStopped(byLearner);
   }
+  // The microphone gave nothing usable. The next tap opens it again from
+  // nothing, with a new audio clock, instead of trusting one that may have
+  // been left dead by a call, another app or the phone going to sleep.
+  function freshAudio() {
+    releaseMic();
+    void captureContext.current?.close().catch(() => {});
+    captureContext.current = null;
+  }
   const pauseRef = useRef(pause);
   pauseRef.current = pause;
   useEffect(() => {
@@ -503,9 +511,15 @@ export function Pio() {
       player.src = audioUrl.current;
       audio.current = player;
       const pace = () => {
-        // A word Pío repeats after a miss is said more slowly.
+        // A word Pío repeats after a miss is said more slowly, and a long
+        // one missed twice more slowly still, so each syllable can be heard.
+        const d = drill.current;
         player.defaultPlaybackRate = player.playbackRate =
-          slowNow.current || (drill.current?.tries ?? 0) > 0 ? 0.8 : 1;
+          d && d.tries > 1 && d.words[d.at].length >= 8
+            ? 0.65
+            : slowNow.current || (d?.tries ?? 0) > 0
+              ? 0.8
+              : 1;
       };
       pace();
       player.preservesPitch = true;
@@ -848,6 +862,7 @@ export function Pio() {
         else {
           misses.current = 0;
           pause();
+          freshAudio();
         }
       }
     } catch (error) {
@@ -1021,12 +1036,15 @@ export function Pio() {
       floor = noiseFloor.current,
       lastChunk = performance.now(),
       chunks = 0,
-      onset = -1;
+      onset = -1,
+      peak = 0;
     const asked = performance.now();
     micStat.current = "";
     manualStop.current = () => {
       if (!stopping) {
         stopping = true;
+        // The loudest moment, to tell a dead microphone from a quiet room.
+        micStat.current += `;peak=${peak.toFixed(3)}`;
         void finish(token, heard || blip);
       }
     };
@@ -1038,8 +1056,19 @@ export function Pio() {
     watchdog.current = setInterval(() => {
       if (token !== epoch.current || stopping) return;
       const silent = performance.now() - lastChunk;
-      if (chunks ? silent > 2500 : waited && silent > 7000)
-        manualStop.current();
+      if (chunks ? silent > 2500 : waited && silent > 7000) {
+        if (!chunks) {
+          manualStop.current();
+          return;
+        }
+        // Audio was arriving and stopped: the microphone was cut off. What
+        // there is of the turn is not sent as if it were whole.
+        stopping = true;
+        pause();
+        freshAudio();
+        setIssue(message(new Error("capture-failed"), say.current));
+        setRecovery("record");
+      }
     }, 500);
     try {
       await capture.start((rms, time) => {
@@ -1047,6 +1076,7 @@ export function Pio() {
         lastChunk = performance.now();
         if (!chunks) micStat.current = `open=${Math.round(lastChunk - asked)}`;
         chunks++;
+        if (time > 0.25 && rms > peak) peak = rms;
         if (onset < 0 && rms > Math.max(0.01, floor * 3)) {
           onset = time;
           micStat.current += `;onset=${time.toFixed(2)}`;

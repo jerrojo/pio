@@ -1758,8 +1758,9 @@ Object.assign(scenarios, {
     )
       return;
     await expect(
-      (await js(`window.__lastTurn.intent`)) === "target",
-      "what is said is an attempt at the phrase",
+      (await js(`window.__lastTurn.intent`)) === "auto" &&
+        !(await js(`window.__lastTurn.loose`)),
+      "the phrase asked is heard like any phrase on screen",
       "won",
     );
     await audit("won", c.native);
@@ -1883,8 +1884,97 @@ Object.assign(scenarios, {
     );
     await audit("left", c.native);
   },
+  // Asked a phrase from memory, the learner asks for a new one instead: Pío
+  // answers that, the review ends unmarked and does not come back by itself.
+  async recallAside(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    await open(
+      c,
+      {
+        turns: [
+          "say:Guten Morgen.",
+          "ok",
+          "say:Vielen Dank.",
+          "ok",
+          "say:Bis morgen.",
+          "ok",
+          "say:Auf Wiedersehen.",
+          "ok",
+          "say:Gute Nacht.",
+          "ok",
+          "say:Bis bald.",
+          "ok",
+        ],
+      },
+      {
+        ...prefs(c.native, c.target),
+        "pio.milestone.v1": "1",
+        "pio.mastery.v3": JSON.stringify(
+          ["a", "b", "c"].map((id) => ({
+            id,
+            pair,
+            phrase: "alt " + id,
+            day: "2026-11-20",
+          })),
+        ),
+      },
+    );
+    await click(".mic-button");
+    if (
+      !(await until(
+        `window.__events.filter((e) => e.startsWith("turn:")).length === 7 && ` +
+          hasCard("translation") +
+          ` && !document.querySelector('.quiz')`,
+        150000,
+        "the new phrase is given instead of holding the learner in the review",
+      ))
+    )
+      return;
+    await audit("aside", c.native);
+    const saved = JSON.parse(
+      (await js(`localStorage.getItem("pio.recall.v1")`)) || "[]",
+    );
+    await expect(
+      saved.length === 3 &&
+        saved.every((e) => e.step === 0 && e.due === saved[0].due),
+      "nothing in the review was marked: " + JSON.stringify(saved),
+      "unmarked",
+    );
+    // Three more new phrases go by and no review interrupts them.
+    let asked = false;
+    const end = Date.now() + 150000;
+    while (Date.now() < end) {
+      if (await js(`!!document.querySelector('.quiz')`)) {
+        asked = true;
+        break;
+      }
+      const list = JSON.parse(
+        (await js(`localStorage.getItem("pio.recall.v1")`)) || "[]",
+      );
+      if (list.length === 6) break;
+      await sleep(300);
+    }
+    await js(`window.__mute = true`);
+    await sleep(3500);
+    await expect(
+      !asked && !(await js(`!!document.querySelector('.quiz')`)),
+      "no review starts by itself after the learner talked past one",
+      "resting",
+    );
+    const all = JSON.parse(
+      (await js(`localStorage.getItem("pio.recall.v1")`)) || "[]",
+    );
+    await expect(
+      all.length === 6,
+      "the new phrases are still kept for another day: " + all.length,
+      "kept",
+    );
+  },
 });
 for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
+for (const n of locales) add("recallAside", n, phone);
+add("recallAside", "es-MX", small);
 add("recall", "es-MX", short);
 for (const n of ["es-MX", "en-US"]) add("recallAuto", n, phone);
 add("recallAuto", "fr-FR", small);

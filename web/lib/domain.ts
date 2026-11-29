@@ -429,6 +429,27 @@ export function gradeRecall(
         : { ...e, step: 0, due: later(day, 1) },
   );
 }
+// What an answer says about the phrase that was asked from memory. Said well
+// it was remembered, and so it was when every word of it was heard but not all
+// of them clearly: memory is what is asked here, and the sounds are practised
+// as always. Asking to hear it is not remembering it. Anything new is not an
+// answer at all: the learner has moved on, so the review steps aside ("aside")
+// and the phrase keeps its day. Null: nothing was heard, it is still asked.
+export function recallVerdict(
+  asked: string,
+  reply: Pick<Result, "outcome" | "text" | "evidence">,
+): "right" | "wrong" | "aside" | null {
+  if (reply.outcome === "accepted") return "right";
+  if (reply.outcome === "practice") {
+    const words = reply.evidence?.words ?? [];
+    return words.length && words.every((w) => w.error === "None")
+      ? "right"
+      : "wrong";
+  }
+  if (reply.outcome === "translation")
+    return samePhrase(reply.text, asked) ? "wrong" : "aside";
+  return reply.outcome === "conversation" ? "aside" : null;
+}
 // What is to be asked today: the longest overdue first, today's own last.
 export const dueRecall = (list: Recall[], p: Preferences, day = localDay()) =>
   list

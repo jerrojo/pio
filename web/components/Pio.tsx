@@ -8,6 +8,7 @@ import {
   gradeRecall,
   readRecall,
   recallKey,
+  recallVerdict,
   type Recall,
   countMastery,
   hardToday,
@@ -217,6 +218,9 @@ export function Pio() {
   const prompts = useRef(new Map<string, string>());
   // Phrases said well for the first time since the last review.
   const fresh = useRef(0);
+  // The learner left a review or talked past it: Pío does not start another
+  // by itself in this visit. The one offered on opening is still theirs.
+  const resting = useRef(false);
   const captureContext = useRef<AudioContext | null>(null);
   const statusController = useRef<AbortController | null>(null);
   const lastPlayback = useRef<{ text: string; word?: string } | null>(null);
@@ -721,7 +725,7 @@ export function Pio() {
       recall.current = null;
       return false;
     }
-    if (fresh.current < 3 || !preferences) return false;
+    if (fresh.current < 3 || resting.current || !preferences) return false;
     const due = dueRecall(recallList.current, preferences);
     return due.length > 0 && beginReview(due);
   }
@@ -769,8 +773,13 @@ export function Pio() {
     quizzed.current = null;
     setQuiz(null);
     setRemembered(!!item && reply.outcome === "accepted");
-    if (item && ["accepted", "practice"].includes(reply.outcome))
-      settle(item, reply.outcome === "accepted");
+    const verdict = item ? recallVerdict(item.text, reply) : null;
+    if (item && verdict === "aside") {
+      // Something new was said instead of the phrase asked: that is what the
+      // learner wants now. The review ends unmarked and waits for another day.
+      recall.current = null;
+      resting.current = true;
+    } else if (item && verdict) settle(item, verdict === "right");
     else if (reply.outcome === "accepted" && reply.reference) {
       const text = reply.reference.text;
       const next = addRecall(
@@ -911,9 +920,9 @@ export function Pio() {
         reference: word
           ? { id: crypto.randomUUID(), text: word, locale: preferences.target }
           : reference.current,
-        // So is a phrase asked from memory: whatever is said is an attempt
-        // at it, never a new sentence to translate.
-        intent: word || quizzed.current ? "target" : "auto",
+        // A phrase asked from memory is heard like any phrase on screen: a
+        // new sentence in the learner's own language is still translated.
+        intent: word ? "target" : "auto",
         loose: !word && loose.current,
         history: history.current,
       }),
@@ -1657,6 +1666,7 @@ export function Pio() {
                     className="secondary"
                     onClick={() => {
                       unlockVoice();
+                      resting.current = false;
                       if (beginReview(due)) void start();
                     }}
                   >
@@ -1751,7 +1761,13 @@ export function Pio() {
                     </button>
                   )}
                   {asking && !active && (
-                    <button className="text-button before" onClick={reset}>
+                    <button
+                      className="text-button before"
+                      onClick={() => {
+                        resting.current = true;
+                        reset();
+                      }}
+                    >
                       <Icon name="close" size={18} />
                       {t.recall.leave}
                     </button>

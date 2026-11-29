@@ -1250,6 +1250,71 @@ test("a new sentence in the learner's language is never held as an attempt at th
   assert.equal(await run(word, "No, no, te amo.", "es", 0.95), "translation");
   assert.notEqual(await run(word, "Vi.", "es", 0.95), "translation");
   assert.equal(await run(word, "No, no te amo.", "it", 0.5), "translation");
+  // From a real session: asked "Ça va ?" from memory, the learner asked for
+  // new phrases instead and was made to repeat the one in the review. A
+  // phrase asked from memory is heard like any phrase on screen.
+  const asked = scripted("Wie geht es dir?");
+  assert.equal(
+    await run(asked, "Tengo que ir al baño.", "es", 0.95),
+    "translation",
+  );
+  assert.equal(
+    await run(asked, "Me duele la panza.", "es", 0.95),
+    "translation",
+  );
+  assert.equal(
+    await run(asked, "Me duele la panza.", "pt", 0.42),
+    "translation",
+  );
+  // Said from memory, even when the detector takes it for something else.
+  assert.equal(await run(asked, "Wie geht es dir?", "de", 0.95), "accepted");
+  assert.notEqual(
+    await run(asked, "Wie geht es dir?", "en", 0.9),
+    "translation",
+  );
+  assert.notEqual(await run(asked, "Wie geht es?", "es", 0.6), "translation");
+});
+
+test("an answer to a phrase asked from memory is remembered, missed, or not an answer", async () => {
+  const { recallVerdict } = await import("../lib/domain.ts");
+  const word = (accuracy: number, error = "None") => ({
+    text: "w",
+    accuracy,
+    error,
+  });
+  const reply = (outcome: string, text: string, words?: unknown[]) =>
+    ({
+      outcome,
+      text,
+      evidence: words ? { words } : null,
+    }) as never;
+  const asked = "Ça va ?";
+  assert.equal(recallVerdict(asked, reply("accepted", asked)), "right");
+  // Every word was there, one of them unclear: remembered, and practised.
+  assert.equal(
+    recallVerdict(asked, reply("practice", asked, [word(49), word(88)])),
+    "right",
+  );
+  // A word missing or replaced: not remembered.
+  assert.equal(
+    recallVerdict(
+      asked,
+      reply("practice", asked, [word(90), word(0, "Omission")]),
+    ),
+    "wrong",
+  );
+  assert.equal(recallVerdict(asked, reply("practice", asked, [])), "wrong");
+  // "Otra vez": Pío says the phrase asked, which is not remembering it.
+  assert.equal(recallVerdict(asked, reply("translation", "ça va")), "wrong");
+  // A new sentence is no answer: the review steps aside, unmarked.
+  assert.equal(
+    recallVerdict(asked, reply("translation", "J'ai mal au ventre.")),
+    "aside",
+  );
+  assert.equal(recallVerdict(asked, reply("conversation", "Oui.")), "aside");
+  // Nothing heard: the phrase is still being asked.
+  assert.equal(recallVerdict(asked, reply("no-speech", "")), null);
+  assert.equal(recallVerdict(asked, reply("unavailable", "")), null);
 });
 
 test("a phrase said well comes back from memory after longer and longer gaps", async () => {

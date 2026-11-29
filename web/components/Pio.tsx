@@ -3,6 +3,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   addMastery,
   addPending,
+  addRecall,
+  dueRecall,
+  gradeRecall,
+  readRecall,
+  recallKey,
+  type Recall,
   countMastery,
   hardToday,
   pendingFor,
@@ -169,6 +175,16 @@ export function Pio() {
   );
   const [entries, setEntries] = useState<Mastered[]>([]),
     [review, setReview] = useState<Pending[]>([]),
+    // Phrases said well, each with the day it is next asked from memory.
+    [recalls, setRecalls] = useState<Recall[]>([]),
+    // The phrase being asked from memory: only its meaning is shown.
+    [quiz, setQuiz] = useState<{
+      prompt: string;
+      at: number;
+      total: number;
+    } | null>(null),
+    // The phrase just said well came from memory.
+    [remembered, setRemembered] = useState(false),
     [slow, setSlow] = useState(false),
     [settingsRevision, setSettingsRevision] = useState(0),
     [recovery, setRecovery] = useState<"record" | "submit" | "play" | null>(
@@ -188,6 +204,19 @@ export function Pio() {
     settings = useRef<HTMLDialogElement>(null),
     recording = useRef(false),
     startRef = useRef<(auto?: boolean) => void>(() => {});
+  // Review from memory: the phrases to ask, the one on turn, and the ones
+  // already given a second go after a miss.
+  const recall = useRef<{
+    queue: Recall[];
+    at: number;
+    again: Set<string>;
+  } | null>(null);
+  const quizzed = useRef<Recall | null>(null);
+  const recallList = useRef<Recall[]>([]);
+  // What each phrase of this visit means, in the learner's own words.
+  const prompts = useRef(new Map<string, string>());
+  // Phrases said well for the first time since the last review.
+  const fresh = useRef(0);
   const captureContext = useRef<AudioContext | null>(null);
   const statusController = useRef<AbortController | null>(null);
   const lastPlayback = useRef<{ text: string; word?: string } | null>(null);
@@ -280,6 +309,8 @@ export function Pio() {
       setPreferences(readPreferences(localStorage.getItem(preferenceKey)));
       setEntries(readMastery(localStorage.getItem(progressKey)));
       setReview(readReview(localStorage.getItem(reviewKey)));
+      recallList.current = readRecall(localStorage.getItem(recallKey));
+      setRecalls(recallList.current);
       // The last known status shows the microphone at once on a return visit;
       // the real one is confirmed in the background.
       const cached = readStatus(
@@ -383,6 +414,10 @@ export function Pio() {
       }
       if (event.key === progressKey) setEntries(readMastery(event.newValue));
       if (event.key === reviewKey) setReview(readReview(event.newValue));
+      if (event.key === recallKey) {
+        recallList.current = readRecall(event.newValue);
+        setRecalls(recallList.current);
+      }
     };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
@@ -394,6 +429,9 @@ export function Pio() {
     history.current = [];
     retained.current = null;
     drill.current = null;
+    recall.current = quizzed.current = null;
+    setQuiz(null);
+    setRemembered(false);
     hints.current.clear();
     setStep(null);
     setWhole(false);
@@ -624,8 +662,129 @@ export function Pio() {
   }
   // Everything the session must remember about a reply is stored the moment
   // it arrives, so nothing is lost if the learner interrupts its voice.
+  function saveRecall(next: Recall[]) {
+    recallList.current = next;
+    setRecalls(next);
+    try {
+      localStorage.setItem(recallKey, JSON.stringify(next));
+    } catch {}
+  }
+  // A phrase asked from memory came out or did not. One that did not gets a
+  // second go at the end of the same review.
+  function settle(item: Recall, right: boolean) {
+    if (!preferences) return;
+    saveRecall(gradeRecall(recallList.current, item.text, preferences, right));
+    const r = recall.current;
+    if (!right && r && !r.again.has(item.text)) {
+      r.again.add(item.text);
+      r.queue.push(item);
+    }
+  }
+  // Puts the phrase on turn to the learner: its meaning, and nothing else.
+  function ask() {
+    const r = recall.current,
+      item = r?.queue[r.at];
+    if (!r || !item || !preferences) return false;
+    cancel();
+    drill.current = null;
+    setStep(null);
+    setWhole(false);
+    setResult(null);
+    setMissed(false);
+    setTries(0);
+    setRemembered(false);
+    setPaused(false);
+    reference.current = {
+      id: crypto.randomUUID(),
+      text: item.text,
+      locale: preferences.target,
+    };
+    loose.current = false;
+    proofs.current.set(item.text, item.proof);
+    quizzed.current = item;
+    setQuiz({ prompt: item.prompt, at: r.at + 1, total: r.queue.length });
+    return true;
+  }
+  // A few at a time: a review is a pause between phrases, not a lesson.
+  function beginReview(due: Recall[]) {
+    fresh.current = 0;
+    recall.current = { queue: due.slice(0, 5), at: 0, again: new Set() };
+    return ask();
+  }
+  // After a phrase said well: the next one to ask, when a review is going on
+  // or three new phrases have gone by since the last one.
+  function advance() {
+    const r = recall.current;
+    if (r) {
+      r.at++;
+      if (ask()) return true;
+      recall.current = null;
+      return false;
+    }
+    if (fresh.current < 3 || !preferences) return false;
+    const due = dueRecall(recallList.current, preferences);
+    return due.length > 0 && beginReview(due);
+  }
+  // "No me acuerdo": Pío shows the phrase and says it, and it is practised
+  // like any other.
+  function reveal() {
+    const item = quizzed.current;
+    if (!item || !preferences) return;
+    unlockVoice();
+    cancel();
+    quizzed.current = null;
+    settle(item, false);
+    keep({
+      id: crypto.randomUUID(),
+      outcome: "translation",
+      heard: "",
+      text: item.text,
+      reference: reference.current,
+      evidence: null,
+      focus: [],
+      voice: item.proof,
+    });
+    void play(item.text, epoch.current, true);
+  }
   function keep(reply: Result) {
     if (!preferences) return;
+    // What the learner wanted to say, in their own words (or what Pío's own
+    // answer means): what is shown when the phrase is asked from memory.
+    const meaning =
+      reply.outcome === "translation"
+        ? reply.heard
+        : reply.outcome === "conversation"
+          ? reply.gloss
+          : "";
+    if (
+      meaning &&
+      reply.reference &&
+      reply.reference.id !== reference.current?.id
+    ) {
+      if (prompts.current.size >= 60)
+        prompts.current.delete(prompts.current.keys().next().value as string);
+      prompts.current.set(reply.text, meaning);
+    }
+    const item = quizzed.current;
+    quizzed.current = null;
+    setQuiz(null);
+    setRemembered(!!item && reply.outcome === "accepted");
+    if (item && ["accepted", "practice"].includes(reply.outcome))
+      settle(item, reply.outcome === "accepted");
+    else if (reply.outcome === "accepted" && reply.reference) {
+      const text = reply.reference.text;
+      const next = addRecall(
+        recallList.current,
+        reply,
+        prompts.current.get(text),
+        proofs.current.get(text),
+        preferences,
+      );
+      if (next !== recallList.current) {
+        if (!recall.current) fresh.current++;
+        saveRecall(next);
+      }
+    }
     setResult(reply);
     setMissed(false);
     if (reply.voice) proofs.current.set(reply.text, reply.voice);
@@ -752,7 +911,9 @@ export function Pio() {
         reference: word
           ? { id: crypto.randomUUID(), text: word, locale: preferences.target }
           : reference.current,
-        intent: word ? "target" : "auto",
+        // So is a phrase asked from memory: whatever is said is an attempt
+        // at it, never a new sentence to translate.
+        intent: word || quizzed.current ? "target" : "auto",
         loose: !word && loose.current,
         history: history.current,
       }),
@@ -851,6 +1012,11 @@ export function Pio() {
         } else
           celebration.current = setTimeout(() => {
             if (token !== epoch.current) return;
+            if (advance()) {
+              if (document.hidden) pause();
+              else startRef.current(true);
+              return;
+            }
             setResult(null);
             done(token);
           }, 2600);
@@ -1189,6 +1355,10 @@ export function Pio() {
   const today = preferences ? countMastery(entries, preferences) : 0;
   const days = preferences ? streak(entries, preferences) : 0;
   const hard = preferences ? hardToday(review, preferences) : [];
+  const due = preferences ? dueRecall(recalls, preferences).slice(0, 5) : [];
+  const asking = !!quiz && !result;
+  // The review is offered on a clear screen, never under a phrase.
+  const offer = due.length > 0 && !result;
   const next = preferences
     ? pendingFor(review, preferences).find(
         (e) => e.text !== result?.reference?.text,
@@ -1227,6 +1397,8 @@ export function Pio() {
                   ),
                 },
                 whole,
+                recall: asking,
+                remembered,
               },
               t,
             );
@@ -1236,13 +1408,15 @@ export function Pio() {
     ? issue
     : phase === "permission"
       ? t.announce.permission
-      : result?.outcome === "accepted"
-        ? t.announce.accepted(today)
-        : result?.outcome === "practice" && phase !== "listening"
-          ? `${t.announce.almost} ${result.focus.length ? t.announce.practise(result.focus.join(", ")) : ""}`
-          : paused
-            ? t.announce.paused
-            : "";
+      : asking && phase !== "thinking"
+        ? `${t.recall.title} ${quiz.prompt}`
+        : result?.outcome === "accepted"
+          ? t.announce.accepted(today)
+          : result?.outcome === "practice" && phase !== "listening"
+            ? `${t.announce.almost} ${result.focus.length ? t.announce.practise(result.focus.join(", ")) : ""}`
+            : paused
+              ? t.announce.paused
+              : "";
   function retry() {
     unlockVoice();
     if (recovery === "submit" && retained.current) {
@@ -1385,11 +1559,19 @@ export function Pio() {
                 ))}
               </div>
             )}
-            {ready && !active && !result && !issue && !paused && (
-              <p className="example">
-                {t.tryWith} <q>{t.examples[new Date().getDay()]}</q>
-              </p>
-            )}
+            {/* An idea for a first phrase, unless there is a review waiting:
+                one invitation at a time. */}
+            {ready &&
+              !active &&
+              !result &&
+              !issue &&
+              !paused &&
+              !quiz &&
+              !offer && (
+                <p className="example">
+                  {t.tryWith} <q>{t.examples[new Date().getDay()]}</q>
+                </p>
+              )}
             {result?.heard && (
               <div className="bubble mine">
                 <span className="bubble-label">{t.youSaid}</span>
@@ -1402,6 +1584,14 @@ export function Pio() {
                 >
                   {result.heard}
                 </p>
+              </div>
+            )}
+            {asking && (
+              <div className="quiz">
+                <span className="bubble-label">
+                  {t.recall.label(quiz.at, quiz.total)}
+                </span>
+                <p lang={preferences.native}>{quiz.prompt}</p>
               </div>
             )}
             {result?.text && (
@@ -1431,6 +1621,9 @@ export function Pio() {
               paused &&
               !active &&
               !issue &&
+              !asking &&
+              // A review waiting takes its place: one thing at a time.
+              !offer &&
               (today > 0 || hard.length > 0) && (
                 <div className="recap">
                   <h2>{t.recap.title}</h2>
@@ -1450,17 +1643,38 @@ export function Pio() {
                   )}
                 </div>
               )}
-            {ready && !active && !issue && next && (!result || paused) && (
-              <div className="revisit">
-                <p>
-                  {t.pending} <q lang={preferences.target}>{next.text}</q>
-                </p>
-                <button className="secondary" onClick={() => revisit(next)}>
-                  <Icon name="refresh" size={18} />
-                  {t.review}
-                </button>
-              </div>
-            )}
+            {/* One thing to come back to at a time: what is due from memory
+                first, then a phrase left pending. */}
+            {ready &&
+              !active &&
+              !issue &&
+              !asking &&
+              (!result || paused) &&
+              (offer ? (
+                <div className="revisit">
+                  <p>{t.recall.due(due.length)}</p>
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      unlockVoice();
+                      if (beginReview(due)) void start();
+                    }}
+                  >
+                    <Icon name="refresh" size={18} />
+                    {t.recall.start}
+                  </button>
+                </div>
+              ) : next ? (
+                <div className="revisit">
+                  <p>
+                    {t.pending} <q lang={preferences.target}>{next.text}</q>
+                  </p>
+                  <button className="secondary" onClick={() => revisit(next)}>
+                    <Icon name="refresh" size={18} />
+                    {t.review}
+                  </button>
+                </div>
+              ) : null)}
             {issue && recovery && ready && !active && (
               <div className="connection-action" role="alert">
                 <button className="secondary" onClick={retry}>
@@ -1523,7 +1737,7 @@ export function Pio() {
                 <p className="dock-label" aria-hidden="true">
                   {microphoneLabel(phase, t)}
                 </p>
-                {!result && !active && !paused && (
+                {!result && !active && !paused && !quiz && (
                   <p className="dock-hint">{t.hint}</p>
                 )}
                 <div className="dock-actions">
@@ -1534,6 +1748,18 @@ export function Pio() {
                     >
                       <Icon name="pause" size={18} />
                       {t.pause}
+                    </button>
+                  )}
+                  {asking && !active && (
+                    <button className="text-button before" onClick={reset}>
+                      <Icon name="close" size={18} />
+                      {t.recall.leave}
+                    </button>
+                  )}
+                  {asking && phase !== "thinking" && phase !== "permission" && (
+                    <button className="text-button after" onClick={reveal}>
+                      <Icon name="play" size={18} />
+                      {t.recall.forgot}
                     </button>
                   )}
                   {result && phase !== "thinking" && (

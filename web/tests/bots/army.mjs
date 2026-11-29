@@ -1695,6 +1695,200 @@ for (const pair of [
 ])
   add("firstLanguage", "en-US", phone, pair);
 
+Object.assign(scenarios, {
+  // Phrases due today are offered on opening and asked from memory: only
+  // their meaning is shown. One comes out, one does not and gets a second go,
+  // and "No me acuerdo" shows the phrase.
+  async recall(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    const stored = [
+      {
+        pair,
+        text: "Guten Morgen.",
+        proof: "proof",
+        prompt: "Buenos días a todos.",
+        step: 1,
+        due: "2026-01-01",
+      },
+      {
+        pair,
+        text: P,
+        proof: "proof",
+        prompt: "Quiero pedir un café, por favor.",
+        step: 2,
+        due: "2026-01-02",
+      },
+    ];
+    await open(
+      c,
+      { turns: ["ok", "practice", "ok", "ok", "ok"] },
+      { ...prefs(c.native, c.target), "pio.recall.v1": JSON.stringify(stored) },
+    );
+    await expect(
+      (await js(`document.querySelector('.revisit p')?.textContent`)) ===
+        t.recall.due(2),
+      "what is due is offered on opening",
+      "due",
+    );
+    await audit("due", c.native);
+    await click(".revisit button");
+    if (!(await until(micIs("listening"), 8000, "the review listens"))) return;
+    await expect(
+      await js(
+        `document.querySelector('.quiz p')?.textContent === "Buenos días a todos." && !document.querySelector('.phrase-card') && !document.body.textContent.includes("Guten Morgen")`,
+      ),
+      "only the meaning is on screen",
+      "asking",
+    );
+    await expect(
+      await js(
+        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.label(1, 2))}`,
+      ),
+      "its place in the review is shown",
+      "asking",
+    );
+    await audit("asking", c.native);
+    if (
+      !(await until(
+        hasCard("accepted") + "&&" + title(t.recall.won.title),
+        20000,
+        "said from memory",
+      ))
+    )
+      return;
+    await expect(
+      (await js(`window.__lastTurn.intent`)) === "target",
+      "what is said is an attempt at the phrase",
+      "won",
+    );
+    await audit("won", c.native);
+    // The second one does not come out: it is practised like any phrase.
+    if (!(await until(hasCard("practice"), 20000, "a miss shows the phrase")))
+      return;
+    // ...and comes back once at the end of the review.
+    if (
+      !(await until(
+        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.label(3, 3))}`,
+        60000,
+        "the missed phrase is asked again",
+      ))
+    )
+      return;
+    await js(`window.__mute = true`);
+    await expect(
+      await clickText(t.recall.forgot),
+      "there is a way out for a phrase not remembered",
+      "forgot",
+    );
+    if (
+      !(await until(
+        hasCard("translation") + "&& !document.querySelector('.quiz')",
+        8000,
+        "the phrase is shown",
+      ))
+    )
+      return;
+    await audit("shown", c.native);
+    const saved = await js(`localStorage.getItem("pio.recall.v1")`);
+    const [first, second] = JSON.parse(saved || "[]");
+    await expect(
+      first?.step === 2 && first.due > "2026-11-01",
+      "a phrase said from memory waits longer: " + JSON.stringify(first),
+      "saved",
+    );
+    await expect(
+      second?.step === 0 && second.due > "2026-11-01",
+      "a missed one starts over: " + JSON.stringify(second),
+      "saved",
+    );
+  },
+  // Three new phrases said well, and Pío asks for them again from memory
+  // without being told to.
+  async recallAuto(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    await open(
+      c,
+      {
+        turns: [
+          "say:Guten Morgen.",
+          "ok",
+          "say:Vielen Dank.",
+          "ok",
+          "say:Bis morgen.",
+          "ok",
+          "ok",
+        ],
+      },
+      {
+        ...prefs(c.native, c.target),
+        "pio.milestone.v1": "1",
+        "pio.mastery.v3": JSON.stringify(
+          ["a", "b", "c"].map((id) => ({
+            id,
+            pair,
+            phrase: "alt " + id,
+            day: "2026-11-20",
+          })),
+        ),
+      },
+    );
+    await click(".mic-button");
+    if (
+      !(await until(
+        `document.querySelector('.quiz p')?.textContent === "Dicho: Guten Morgen."`,
+        90000,
+        "the first phrase is asked from memory after the third",
+      ))
+    )
+      return;
+    await expect(
+      await js(
+        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.label(1, 3))}`,
+      ),
+      "all three are in the review",
+      "asking",
+    );
+    await audit("asking", c.native);
+    if (
+      !(await until(
+        hasCard("accepted") + "&&" + title(t.recall.won.title),
+        20000,
+        "said from memory",
+      ))
+    )
+      return;
+    await js(`window.__mute = true`);
+    if (
+      !(await until(
+        `document.querySelector('.quiz p')?.textContent === "Dicho: Vielen Dank."`,
+        8000,
+        "the next one follows",
+      ))
+    )
+      return;
+    if (!(await until(micIs("idle"), 15000, "nothing said: Pío waits"))) return;
+    await audit("waiting", c.native);
+    await expect(
+      await clickText(t.recall.leave),
+      "the review can be left",
+      "leave",
+    );
+    await sleep(400);
+    await expect(
+      await js(`!document.querySelector('.quiz')`),
+      "leaving clears the question",
+      "leave",
+    );
+    await audit("left", c.native);
+  },
+});
+for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
+add("recall", "es-MX", short);
+for (const n of ["es-MX", "en-US"]) add("recallAuto", n, phone);
+add("recallAuto", "fr-FR", small);
+
 // ---- Run -----------------------------------------------------------------------
 const wanted = filter.split(",").filter(Boolean);
 const mine = cases

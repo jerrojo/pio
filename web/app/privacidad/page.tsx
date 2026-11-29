@@ -51,9 +51,9 @@ export default function Privacy() {
         </p>
         <h2>Lo que se queda en tu dispositivo</h2>
         <p>
-          Tus idiomas, tus estrellas y las frases pendientes se guardan solo en
-          tu dispositivo. Se borran al borrar los datos de la app o del
-          navegador.
+          Tus idiomas, tus estrellas, las frases pendientes y las que repasas se
+          guardan solo en tu dispositivo. Se borran al borrar los datos de la
+          app o del navegador.
         </p>
         <h2>Lo que no hacemos</h2>
         <p>

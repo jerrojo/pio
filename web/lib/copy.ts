@@ -188,6 +188,23 @@ const es = {
   pause: "Pausar",
   another: "Otra frase",
   restart: "Empezar de nuevo",
+  recall: {
+    title: "¿Te acuerdas?",
+    say: (language: string) => `Dilo en ${language}, de memoria.`,
+    label: (at: number, total: number) => `De memoria · ${at} de ${total}`,
+    tap: (language: string) => `Toca el micrófono y dilo en ${language}.`,
+    won: {
+      title: "¡De memoria!",
+      description: "Te acordaste. Así es como se te queda.",
+    },
+    due: (n: number) =>
+      n === 1
+        ? "1 frase para repasar de memoria"
+        : `${n} frases para repasar de memoria`,
+    start: "Repasar",
+    forgot: "No me acuerdo",
+    leave: "Salir",
+  },
   help: {
     summary: "Ayuda y privacidad",
     steps: [
@@ -415,6 +432,23 @@ const en: Copy = {
   pause: "Pause",
   another: "Another phrase",
   restart: "Start over",
+  recall: {
+    title: "Do you remember?",
+    say: (language) => `Say it in ${language}, from memory.`,
+    label: (at, total) => `From memory · ${at} of ${total}`,
+    tap: (language) => `Tap the microphone and say it in ${language}.`,
+    won: {
+      title: "From memory!",
+      description: "You remembered. That is how it sticks.",
+    },
+    due: (n) =>
+      n === 1
+        ? "1 phrase to review from memory"
+        : `${n} phrases to review from memory`,
+    start: "Review",
+    forgot: "I don't remember",
+    leave: "Leave",
+  },
   help: {
     summary: "Help and privacy",
     steps: [
@@ -653,6 +687,23 @@ const de: Copy = {
   pause: "Pausieren",
   another: "Anderer Satz",
   restart: "Von vorn anfangen",
+  recall: {
+    title: "Weißt du es noch?",
+    say: (language) => `Sag es auf ${language}, aus dem Gedächtnis.`,
+    label: (at, total) => `Aus dem Gedächtnis · ${at} von ${total}`,
+    tap: (language) => `Tippe auf das Mikrofon und sag es auf ${language}.`,
+    won: {
+      title: "Aus dem Gedächtnis!",
+      description: "Du hast dich erinnert. So bleibt es hängen.",
+    },
+    due: (n) =>
+      n === 1
+        ? "1 Satz zum Wiederholen aus dem Gedächtnis"
+        : `${n} Sätze zum Wiederholen aus dem Gedächtnis`,
+    start: "Wiederholen",
+    forgot: "Weiß ich nicht mehr",
+    leave: "Beenden",
+  },
   help: {
     summary: "Hilfe und Datenschutz",
     steps: [
@@ -887,6 +938,23 @@ const fr: Copy = {
   pause: "Pause",
   another: "Autre phrase",
   restart: "Recommencer",
+  recall: {
+    title: "Tu t'en souviens ?",
+    say: (language) => `Dis-le en ${language}, de mémoire.`,
+    label: (at, total) => `De mémoire · ${at} sur ${total}`,
+    tap: (language) => `Touche le micro et dis-le en ${language}.`,
+    won: {
+      title: "De mémoire !",
+      description: "Tu t'en es souvenu. C'est comme ça que ça reste.",
+    },
+    due: (n) =>
+      n === 1
+        ? "1 phrase à revoir de mémoire"
+        : `${n} phrases à revoir de mémoire`,
+    start: "Réviser",
+    forgot: "Je ne sais plus",
+    leave: "Quitter",
+  },
   help: {
     summary: "Aide et confidentialité",
     steps: [
@@ -1124,6 +1192,23 @@ const it: Copy = {
   pause: "Pausa",
   another: "Altra frase",
   restart: "Ricomincia",
+  recall: {
+    title: "Te la ricordi?",
+    say: (language) => `Dilla in ${language}, a memoria.`,
+    label: (at, total) => `A memoria · ${at} di ${total}`,
+    tap: (language) => `Tocca il microfono e dilla in ${language}.`,
+    won: {
+      title: "A memoria!",
+      description: "Te la sei ricordata. È così che resta.",
+    },
+    due: (n) =>
+      n === 1
+        ? "1 frase da ripassare a memoria"
+        : `${n} frasi da ripassare a memoria`,
+    start: "Ripassa",
+    forgot: "Non me la ricordo",
+    leave: "Esci",
+  },
   help: {
     summary: "Aiuto e privacy",
     steps: [
@@ -1353,6 +1438,23 @@ const pt: Copy = {
   pause: "Pausar",
   another: "Outra frase",
   restart: "Recomeçar",
+  recall: {
+    title: "Você se lembra?",
+    say: (language) => `Diga em ${language}, de memória.`,
+    label: (at, total) => `De memória · ${at} de ${total}`,
+    tap: (language) => `Toque no microfone e diga em ${language}.`,
+    won: {
+      title: "De memória!",
+      description: "Você lembrou. É assim que fica.",
+    },
+    due: (n) =>
+      n === 1
+        ? "1 frase para rever de memória"
+        : `${n} frases para rever de memória`,
+    start: "Rever",
+    forgot: "Não me lembro",
+    leave: "Sair",
+  },
   help: {
     summary: "Ajuda e privacidade",
     steps: [

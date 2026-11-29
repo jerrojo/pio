@@ -110,6 +110,10 @@ export type Moment = {
   } | null;
   // Every word has just been practised: time for the whole phrase.
   whole?: boolean;
+  // A phrase is being asked from memory: only its meaning is on screen.
+  recall?: boolean;
+  // The phrase just said well came from memory.
+  remembered?: boolean;
 };
 // What Pío says about the moment, in the learner's language. It never claims
 // to be listening unless the microphone is really open, and it always names
@@ -123,6 +127,20 @@ export function sessionCopy(
   const phrase = m.outcome === "translation" || m.outcome === "practice";
   if (m.phase === "permission") return t.permission;
   if (m.phase === "thinking") return t.thinking;
+  if (m.recall) {
+    const r = copy.recall;
+    if (m.phase === "listening")
+      return {
+        title: m.missed ? t.missed : t.hearing,
+        description: r.say(language),
+      };
+    if (m.paused)
+      return {
+        title: m.stopped ? t.stopped : t.waiting,
+        description: r.tap(language),
+      };
+    return { title: r.title, description: r.say(language) };
+  }
   if (m.drill) {
     const { at, total, again, hint, means } = m.drill;
     const word = copy.quote(m.drill.word),
@@ -174,7 +192,8 @@ export function sessionCopy(
       return { title: t.hearing, description: t.answerIn(language) };
     return { title: t.hearing, description: t.calm };
   }
-  if (m.outcome === "accepted" && !m.paused) return t.accepted;
+  if (m.outcome === "accepted" && !m.paused)
+    return m.remembered ? copy.recall.won : t.accepted;
   if (m.paused && m.stopped)
     return {
       title: t.stopped,

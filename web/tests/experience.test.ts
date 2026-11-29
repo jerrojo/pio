@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spanish } from "../lib/copy.ts";
 import {
   browserLocale,
   copyFor,
@@ -285,5 +286,38 @@ test("what was saved under a regional variety now belongs to its language", () =
   assert.deepEqual(
     pending.map((e) => e.pair),
     ["es-MX:de-DE"],
+  );
+});
+
+test("a phrase asked from memory is never described as one on screen", () => {
+  const asked = { recall: true, target: "alemán" };
+  assert.deepEqual(sessionCopy({ ...asked, phase: "waking" }), {
+    title: "¿Te acuerdas?",
+    description: "Dilo en alemán, de memoria.",
+  });
+  assert.equal(
+    sessionCopy({ ...asked, phase: "listening" }).title,
+    spanish.session.hearing,
+  );
+  assert.equal(
+    sessionCopy({ ...asked, phase: "listening", missed: true }).title,
+    spanish.session.missed,
+  );
+  assert.deepEqual(sessionCopy({ ...asked, phase: "idle", paused: true }), {
+    title: spanish.session.waiting,
+    description: "Toca el micrófono y dilo en alemán.",
+  });
+  assert.equal(
+    sessionCopy({ ...asked, phase: "thinking" }).title,
+    spanish.session.thinking.title,
+  );
+  // Said from memory, the success says so.
+  assert.equal(
+    sessionCopy({ phase: "idle", outcome: "accepted", remembered: true }).title,
+    "¡De memoria!",
+  );
+  assert.equal(
+    sessionCopy({ phase: "idle", outcome: "accepted" }).title,
+    spanish.session.accepted.title,
   );
 });

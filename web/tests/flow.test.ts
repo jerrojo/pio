@@ -1251,3 +1251,97 @@ test("a new sentence in the learner's language is never held as an attempt at th
   assert.notEqual(await run(word, "Vi.", "es", 0.95), "translation");
   assert.equal(await run(word, "No, no te amo.", "it", 0.5), "translation");
 });
+
+test("a phrase said well comes back from memory after longer and longer gaps", async () => {
+  const { addRecall, gradeRecall, dueRecall, readRecall } =
+    await import("../lib/domain.ts");
+  const p = {
+    version: 3 as const,
+    native: "es-MX" as const,
+    target: "de-DE" as const,
+  };
+  const won = (text: string) => ({
+    id: crypto.randomUUID(),
+    outcome: "accepted" as const,
+    heard: text,
+    text,
+    reference: { id: "r", text, locale: p.target },
+    evidence: null,
+    focus: [],
+  });
+  const proof = "p".repeat(43);
+  // Without its meaning or its proof there is nothing to ask or to say.
+  assert.equal(addRecall([], won("Guten Morgen."), "", proof, p).length, 0);
+  assert.equal(
+    addRecall([], won("Guten Morgen."), "Buenos días", undefined, p).length,
+    0,
+  );
+  let list = addRecall(
+    [],
+    won("Guten Morgen."),
+    "Buenos días",
+    proof,
+    p,
+    "2026-11-29",
+  );
+  assert.deepEqual(list[0], {
+    pair: "es-MX:de-DE",
+    text: "Guten Morgen.",
+    proof,
+    prompt: "Buenos días",
+    step: 0,
+    due: "2026-11-29",
+  });
+  // Said again the same day, it keeps its place.
+  assert.equal(
+    addRecall(list, won("guten morgen"), "Otra cosa", proof, p, "2026-11-29"),
+    list,
+  );
+  // Due the day it was learned, and only for its own pair of languages.
+  assert.equal(dueRecall(list, p, "2026-11-29").length, 1);
+  assert.equal(dueRecall(list, p, "2026-11-28").length, 0);
+  assert.equal(
+    dueRecall(list, { ...p, target: "fr-FR" }, "2026-11-29").length,
+    0,
+  );
+  // From memory: 1, 3, 7, 16 and 35 days, and 35 from then on.
+  const days = [
+    "2026-11-30",
+    "2026-12-03",
+    "2026-12-10",
+    "2026-12-26",
+    "2027-01-30",
+    "2027-03-06",
+  ];
+  for (const [at, due] of days.entries()) {
+    const day = list[0].due;
+    list = gradeRecall(list, "Guten Morgen", p, true, day);
+    assert.equal(list[0].due, due);
+    assert.equal(list[0].step, at + 1);
+  }
+  // Missed: it starts over the next day.
+  list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
+  assert.deepEqual([list[0].step, list[0].due], [0, "2027-03-07"]);
+  // The longest overdue is asked first.
+  list = addRecall(list, won("Danke."), "Gracias", proof, p, "2027-03-01");
+  assert.deepEqual(
+    dueRecall(list, p, "2027-03-08").map((e) => e.text),
+    ["Danke.", "Guten Morgen."],
+  );
+  // What is stored survives a round trip; anything malformed is dropped.
+  assert.deepEqual(readRecall(JSON.stringify(list)), list);
+  assert.deepEqual(readRecall("{"), []);
+  assert.deepEqual(
+    readRecall(JSON.stringify([{ ...list[0], due: "mañana" }])),
+    [],
+  );
+  assert.deepEqual(readRecall(JSON.stringify([{ ...list[0], step: -1 }])), []);
+  assert.deepEqual(
+    readRecall(JSON.stringify([{ ...list[0], prompt: "" }])),
+    [],
+  );
+  assert.equal(
+    readRecall(JSON.stringify([{ ...list[0], pair: "es-ES:de-DE" }]))[0].pair,
+    "es-MX:de-DE",
+  );
+});

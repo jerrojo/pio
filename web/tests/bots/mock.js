@@ -116,6 +116,18 @@
         voice: "proof",
       };
     }
+    // A new phrase of the test's choosing: "say:Guten Morgen."
+    if (spec.startsWith("say:")) {
+      const text = spec.slice(4);
+      return {
+        ...base,
+        outcome: "translation",
+        heard: "Dicho: " + text,
+        text,
+        reference: { id: crypto.randomUUID(), text, locale },
+        voice: "proof",
+      };
+    }
     if (spec === "conversation") {
       const text = "Hallo! Wie geht es dir heute?";
       return {

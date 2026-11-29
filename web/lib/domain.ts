@@ -356,3 +356,113 @@ export function readReview(raw: string | null, day = localDay()): Pending[] {
     return [];
   }
 }
+// Phrases said well, kept to be asked again from memory: Pío shows what the
+// learner wanted to say, in their own language, and they say it in the other
+// one without seeing or hearing it first. Each one comes back after longer
+// and longer gaps, which is what makes it stay.
+export type Recall = {
+  pair: string;
+  // The phrase in the language being learned, and the proof to say it.
+  text: string;
+  proof: string;
+  // What it means, in the learner's own words.
+  prompt: string;
+  // Times in a row it was said from memory.
+  step: number;
+  // The day it is next asked.
+  due: string;
+};
+export const recallKey = "pio.recall.v1";
+// Days until the next time, by how many times it has come from memory.
+const gaps = [1, 3, 7, 16, 35];
+const later = (day: string, days: number) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return localDay(new Date(y, m - 1, d + days));
+};
+// A phrase just said well joins the list, due the same day: its first time
+// from memory is a few phrases later. One already there keeps its place.
+export function addRecall(
+  list: Recall[],
+  r: Result,
+  prompt: string | undefined,
+  proof: string | undefined,
+  p: Preferences,
+  day = localDay(),
+): Recall[] {
+  const text = r.reference?.text,
+    pair = `${p.native}:${p.target}`;
+  if (r.outcome !== "accepted" || !text || !proof || !prompt?.trim())
+    return list;
+  if (list.some((e) => e.pair === pair && samePhrase(e.text, text)))
+    return list;
+  return [
+    ...list,
+    {
+      pair,
+      text,
+      proof,
+      prompt: prompt.trim().slice(0, 500),
+      step: 0,
+      due: day,
+    },
+  ].slice(-300);
+}
+// After being asked: from memory it waits longer than the last time; missed,
+// it starts over tomorrow.
+export function gradeRecall(
+  list: Recall[],
+  text: string,
+  p: Preferences,
+  right: boolean,
+  day = localDay(),
+): Recall[] {
+  const pair = `${p.native}:${p.target}`;
+  return list.map((e) =>
+    e.pair !== pair || !samePhrase(e.text, text)
+      ? e
+      : right
+        ? {
+            ...e,
+            step: e.step + 1,
+            due: later(day, gaps[Math.min(e.step, gaps.length - 1)]),
+          }
+        : { ...e, step: 0, due: later(day, 1) },
+  );
+}
+// What is to be asked today: the longest overdue first, today's own last.
+export const dueRecall = (list: Recall[], p: Preferences, day = localDay()) =>
+  list
+    .filter((e) => e.pair === `${p.native}:${p.target}` && e.due <= day)
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+export function readRecall(raw: string | null): Recall[] {
+  try {
+    const list: unknown = JSON.parse(raw || "[]");
+    if (!Array.isArray(list) || list.length > 300) return [];
+    const text = (v: unknown, max = 500): v is string =>
+      typeof v === "string" && v.length > 0 && v.length <= max;
+    return list
+      .filter(
+        (e) =>
+          e &&
+          text(e.pair, 20) &&
+          text(e.text) &&
+          text(e.proof) &&
+          text(e.prompt) &&
+          Number.isInteger(e.step) &&
+          e.step >= 0 &&
+          e.step < 1000 &&
+          /^\d{4}-\d{2}-\d{2}$/.test(e.due) &&
+          !former[e.pair.split(":")[1]],
+      )
+      .map((e) => ({
+        pair: currentPair(e.pair),
+        text: e.text,
+        proof: e.proof,
+        prompt: e.prompt,
+        step: e.step,
+        due: e.due,
+      }));
+  } catch {
+    return [];
+  }
+}

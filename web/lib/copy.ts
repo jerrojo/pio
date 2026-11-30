@@ -203,7 +203,7 @@ const es = {
         ? "1 frase para repasar de memoria"
         : `${n} frases para repasar de memoria`,
     start: "Repasar",
-    forgot: "No me acuerdo",
+    forgot: "No me acuerdo, muéstramela",
     later: "Esa la repasamos mañana.",
     leave: "Salir",
   },
@@ -449,7 +449,7 @@ const en: Copy = {
         ? "1 phrase to review from memory"
         : `${n} phrases to review from memory`,
     start: "Review",
-    forgot: "I don't remember",
+    forgot: "I don't remember, show me",
     later: "We'll come back to that one tomorrow.",
     leave: "Leave",
   },
@@ -706,7 +706,7 @@ const de: Copy = {
         ? "1 Satz zum Wiederholen aus dem Gedächtnis"
         : `${n} Sätze zum Wiederholen aus dem Gedächtnis`,
     start: "Wiederholen",
-    forgot: "Weiß ich nicht mehr",
+    forgot: "Weiß ich nicht mehr, zeig ihn mir",
     later: "Den wiederholen wir morgen.",
     leave: "Beenden",
   },
@@ -959,7 +959,7 @@ const fr: Copy = {
         ? "1 phrase à revoir de mémoire"
         : `${n} phrases à revoir de mémoire`,
     start: "Réviser",
-    forgot: "Je ne sais plus",
+    forgot: "Je ne sais plus, montre-la-moi",
     later: "Celle-là, on la reverra demain.",
     leave: "Quitter",
   },
@@ -1215,7 +1215,7 @@ const it: Copy = {
         ? "1 frase da ripassare a memoria"
         : `${n} frasi da ripassare a memoria`,
     start: "Ripassa",
-    forgot: "Non me la ricordo",
+    forgot: "Non me la ricordo, mostramela",
     later: "Quella la ripassiamo domani.",
     leave: "Esci",
   },
@@ -1463,7 +1463,7 @@ const pt: Copy = {
         ? "1 frase para rever de memória"
         : `${n} frases para rever de memória`,
     start: "Rever",
-    forgot: "Não me lembro",
+    forgot: "Não me lembro, me mostra",
     later: "Essa a gente revê amanhã.",
     leave: "Sair",
   },

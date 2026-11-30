@@ -1651,6 +1651,14 @@ export function Pio() {
                   {t.recall.label(quiz.at, quiz.total)}
                 </span>
                 <p lang={preferences.native}>{quiz.prompt}</p>
+                {/* The way out sits with the question, where the eye is: not
+                    knowing it is part of a review, never a dead end. */}
+                {phase !== "thinking" && phase !== "permission" && (
+                  <button className="secondary full" onClick={reveal}>
+                    <Icon name="play" size={18} />
+                    {t.recall.forgot}
+                  </button>
+                )}
               </div>
             )}
             {result?.text && (
@@ -1820,12 +1828,6 @@ export function Pio() {
                     >
                       <Icon name="close" size={18} />
                       {t.recall.leave}
-                    </button>
-                  )}
-                  {asking && phase !== "thinking" && phase !== "permission" && (
-                    <button className="text-button after" onClick={reveal}>
-                      <Icon name="play" size={18} />
-                      {t.recall.forgot}
                     </button>
                   )}
                   {result && phase !== "thinking" && (

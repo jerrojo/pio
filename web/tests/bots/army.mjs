@@ -1971,8 +1971,101 @@ Object.assign(scenarios, {
       "kept",
     );
   },
+  // A phrase of the review that does not come through after three goes is
+  // left for tomorrow: the review moves on by itself, says so, and does not
+  // ask for that phrase again at the end.
+  async recallStuck(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    const stored = [
+      {
+        pair,
+        text: P,
+        proof: "proof",
+        prompt: "Quiero pedir un café, por favor.",
+        step: 2,
+        due: "2026-01-01",
+      },
+      {
+        pair,
+        text: "Guten Morgen.",
+        proof: "proof",
+        prompt: "Buenos días a todos.",
+        step: 1,
+        due: "2026-01-02",
+      },
+    ];
+    await open(
+      c,
+      {
+        turns: [
+          "practice",
+          "wordMiss",
+          "wordMiss",
+          "wordMiss",
+          "practice",
+          "practice",
+          "ok",
+        ],
+      },
+      { ...prefs(c.native, c.target), "pio.recall.v1": JSON.stringify(stored) },
+    );
+    await click(".revisit button");
+    if (!(await until(hasCard("practice"), 20000, "a miss shows the phrase")))
+      return;
+    if (
+      !(await until(
+        `document.querySelector('.quiz p')?.textContent === "Buenos días a todos."`,
+        90000,
+        "after three goes the review moves on by itself",
+      ))
+    )
+      return;
+    await expect(
+      await js(
+        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.label(2, 2))} && !document.querySelector('.phrase-card')`,
+      ),
+      "the phrase left behind is not asked again at the end",
+      "moved",
+    );
+    await expect(
+      await js(
+        `document.querySelector('.session-copy h1 + p').textContent.includes(${JSON.stringify(t.recall.later)})`,
+      ),
+      "Pío says the phrase is left for tomorrow",
+      "moved",
+    );
+    await expect(
+      (await js(
+        `window.__events.filter(e=>String(e).startsWith('turn:')).length`,
+      )) === 6,
+      "the same word is not practised alone a second time",
+      "moved",
+    );
+    await audit("moved", c.native);
+    if (!(await until(hasCard("accepted"), 30000, "the next one is said")))
+      return;
+    if (
+      !(await until(
+        `!document.querySelector('.quiz') && !document.querySelector('.phrase-card.practice')`,
+        15000,
+        "the review ends",
+      ))
+    )
+      return;
+    const [first, second] = JSON.parse(
+      (await js(`localStorage.getItem("pio.recall.v1")`)) || "[]",
+    );
+    await expect(
+      first?.step === 0 && second?.step === 2,
+      "the one left behind starts over and the other one advances: " +
+        JSON.stringify([first?.step, second?.step]),
+      "saved",
+    );
+  },
 });
 for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
+for (const n of locales) add("recallStuck", n, n === "fr-FR" ? small : phone);
 for (const n of locales) add("recallAside", n, phone);
 add("recallAside", "es-MX", small);
 add("recall", "es-MX", short);

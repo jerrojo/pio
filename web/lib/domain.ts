@@ -55,7 +55,14 @@ export type Turn = {
   loose?: boolean;
   history: { role: "user" | "assistant"; text: string }[];
 };
-export type Transcript = { text: string; language: string; confidence: number };
+export type Transcript = {
+  text: string;
+  language: string;
+  confidence: number;
+  // The same recording written down as the language being learned, when it
+  // was heard both ways.
+  other?: string;
+};
 export type Word = {
   text: string;
   accuracy: number;

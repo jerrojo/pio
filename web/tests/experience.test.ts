@@ -321,3 +321,34 @@ test("a phrase asked from memory is never described as one on screen", () => {
     spanish.session.accepted.title,
   );
 });
+
+test("a very quiet attempt is answered with speaking up, and a phrase left for tomorrow is said so", () => {
+  const louder = "Se oyó muy bajito. Dilo más fuerte y cerca del micrófono.";
+  assert.equal(
+    sessionCopy({
+      phase: "speaking",
+      outcome: "practice",
+      focus: 1,
+      faint: true,
+    }).description,
+    louder,
+  );
+  assert.equal(
+    sessionCopy({ phase: "listening", outcome: "practice", faint: true })
+      .description,
+    louder,
+  );
+  assert.match(
+    sessionCopy({
+      phase: "listening",
+      recall: true,
+      later: true,
+      target: "alemán",
+    }).description,
+    /^Esa la repasamos mañana\. Dilo en alemán/,
+  );
+  assert.match(
+    sessionCopy({ phase: "idle", later: true }).description,
+    /^Esa la repasamos mañana\./,
+  );
+});

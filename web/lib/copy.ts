@@ -97,6 +97,7 @@ const es = {
     },
     tuning: { title: "Ya casi…", description: "Estoy afinando la voz." },
     closer: "Dilo otra vez, un poquito más cerca del micrófono.",
+    louder: "Se oyó muy bajito. Dilo más fuerte y cerca del micrófono.",
     repeat: "Repite la frase. Si prefieres otra, dila en tu idioma.",
     answerIn: (language: string) =>
       `Contéstame en ${language}. Si te atoras, dilo en tu idioma.`,
@@ -203,6 +204,7 @@ const es = {
         : `${n} frases para repasar de memoria`,
     start: "Repasar",
     forgot: "No me acuerdo",
+    later: "Esa la repasamos mañana.",
     leave: "Salir",
   },
   help: {
@@ -341,6 +343,7 @@ const en: Copy = {
     },
     tuning: { title: "Almost there…", description: "I'm tuning my voice." },
     closer: "Say it again, a little closer to the microphone.",
+    louder: "That was very quiet. Say it louder, close to the microphone.",
     repeat:
       "Repeat the phrase. If you'd rather have another, say it in your language.",
     answerIn: (language) =>
@@ -447,6 +450,7 @@ const en: Copy = {
         : `${n} phrases to review from memory`,
     start: "Review",
     forgot: "I don't remember",
+    later: "We'll come back to that one tomorrow.",
     leave: "Leave",
   },
   help: {
@@ -594,6 +598,7 @@ const de: Copy = {
     },
     tuning: { title: "Gleich…", description: "Ich stimme meine Stimme." },
     closer: "Sag es noch einmal, etwas näher am Mikrofon.",
+    louder: "Das war sehr leise. Sag es lauter und nah am Mikrofon.",
     repeat:
       "Wiederhol den Satz. Wenn du einen anderen möchtest, sag ihn in deiner Sprache.",
     answerIn: (language) =>
@@ -702,6 +707,7 @@ const de: Copy = {
         : `${n} Sätze zum Wiederholen aus dem Gedächtnis`,
     start: "Wiederholen",
     forgot: "Weiß ich nicht mehr",
+    later: "Den wiederholen wir morgen.",
     leave: "Beenden",
   },
   help: {
@@ -847,6 +853,7 @@ const fr: Copy = {
     },
     tuning: { title: "Presque…", description: "J'accorde ma voix." },
     closer: "Redis-le, un peu plus près du micro.",
+    louder: "C'était très bas. Dis-le plus fort, près du micro.",
     repeat:
       "Répète la phrase. Si tu en préfères une autre, dis-la dans ta langue.",
     answerIn: (language) =>
@@ -953,6 +960,7 @@ const fr: Copy = {
         : `${n} phrases à revoir de mémoire`,
     start: "Réviser",
     forgot: "Je ne sais plus",
+    later: "Celle-là, on la reverra demain.",
     leave: "Quitter",
   },
   help: {
@@ -1100,6 +1108,7 @@ const it: Copy = {
       description: "Sto accordando la voce.",
     },
     closer: "Dillo di nuovo, un po' più vicino al microfono.",
+    louder: "Si è sentito pochissimo. Dillo più forte, vicino al microfono.",
     repeat:
       "Ripeti la frase. Se ne preferisci un'altra, dilla nella tua lingua.",
     answerIn: (language) =>
@@ -1207,6 +1216,7 @@ const it: Copy = {
         : `${n} frasi da ripassare a memoria`,
     start: "Ripassa",
     forgot: "Non me la ricordo",
+    later: "Quella la ripassiamo domani.",
     leave: "Esci",
   },
   help: {
@@ -1348,6 +1358,7 @@ const pt: Copy = {
     },
     tuning: { title: "Quase lá…", description: "Estou afinando a voz." },
     closer: "Diga outra vez, um pouquinho mais perto do microfone.",
+    louder: "Saiu bem baixinho. Diga mais alto, perto do microfone.",
     repeat: "Repita a frase. Se preferir outra, diga no seu idioma.",
     answerIn: (language) =>
       `Responda em ${language}. Se travar, diga no seu idioma.`,
@@ -1453,6 +1464,7 @@ const pt: Copy = {
         : `${n} frases para rever de memória`,
     start: "Rever",
     forgot: "Não me lembro",
+    later: "Essa a gente revê amanhã.",
     leave: "Sair",
   },
   help: {

@@ -2,8 +2,14 @@ import { generateText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { z } from "zod";
 import type { Services } from "./turn.ts";
-import { base, locales, type Locale, type Turn } from "./domain.ts";
-import { canon, cleanReply, likeness, overlap } from "./words.ts";
+import {
+  base,
+  locales,
+  type Locale,
+  type Transcript,
+  type Turn,
+} from "./domain.ts";
+import { canon, cleanReply, keysOf, likeness, overlap } from "./words.ts";
 import { anySignal } from "./signal.ts";
 import { parseAzure } from "./azure-result.ts";
 import {
@@ -312,37 +318,49 @@ async function whose(
 }
 export const services: Services = {
   async transcribe(audio, signal, turn) {
-    const parsed = await scribe(audio, signal);
-    const guess = heardLanguage(parsed),
-      odds = parsed.language_probability;
-    remember(audio, guess, parsed);
-    // Temporary: which language the detector took the turn for.
-    console.log("pio-lang", guess, Number(odds).toFixed(2));
-    const open = {
-      text: parsed.text.trim(),
-      language: guess,
-      confidence: odds,
-    };
+    // A word practised alone is one short sound: the language detector has
+    // nothing to go on, so that hearing is skipped and the recording goes
+    // straight to being heard as each of the learner's two languages.
+    const drilled = !!turn?.reference && turn.intent === "target";
+    let open: Transcript = { text: "", language: "", confidence: 0 };
+    if (!drilled) {
+      const parsed = await scribe(audio, signal);
+      const guess = heardLanguage(parsed),
+        odds = parsed.language_probability;
+      remember(audio, guess, parsed);
+      // Temporary: which language the detector took the turn for.
+      console.log("pio-lang", guess, Number(odds).toFixed(2));
+      open = { text: parsed.text.trim(), language: guess, confidence: odds };
+    }
     if (!turn) return open;
     const native = base(turn.preferences.native),
       target = base(turn.preferences.target);
     // A full sentence in one of the learner's two languages is recognised
     // surely, and that is the end of it.
-    if (open.text && [native, target].includes(guess) && odds >= 0.8)
+    if (
+      open.text &&
+      [native, target].includes(open.language) &&
+      open.confidence >= 0.8
+    )
       return open;
     // A short word gives the language detector almost nothing: it guesses any
     // language, or hears nothing at all. But a learner speaks their own
     // language or the one they are learning, hardly ever a third. So the
     // recording is heard again twice, once as each of those two, and the
     // hearing that comes out clearer wins.
+    let failure: unknown;
     const [mine, theirs] = await Promise.all(
       [native, target].map((language) =>
         scribe(audio, signal, language).catch((error) => {
           if (signal.aborted) throw error;
+          failure = error;
           return null;
         }),
       ),
     );
+    // Neither hearing could be made: that is the recognizer failing, and the
+    // learner is told so instead of "I did not hear you".
+    if (!mine && !theirs && failure) throw failure;
     if (mine) remember(audio, native, mine);
     if (theirs) remember(audio, target, theirs);
     console.log(
@@ -361,9 +379,14 @@ export const services: Services = {
         said(language === native ? mine : theirs) || said(mine) || said(theirs),
       language,
       confidence,
+      other: said(theirs),
     });
     if (!said(mine)) return pick(target, 0.9);
     if (!said(theirs)) return pick(native, 0.9);
+    // A word or two said while a word is being practised is the attempt at
+    // it. Which language it reads as would change nothing, so nobody is
+    // asked and the learner does not wait for the answer.
+    if (drilled && keysOf(said(mine)).length < 3) return pick(target, 0.9);
     // Heard as the language being learned it resembles the phrase on screen:
     // that is an attempt at the phrase, whatever else it could be.
     const ref = turn.reference?.text;
@@ -391,9 +414,15 @@ export const services: Services = {
       return "either" as const;
     });
     console.log("pio-whose", verdict);
-    if (verdict === "native") return pick(native, 0.95);
-    if (verdict === "target") return pick(target, 0.95);
     const attempt = !!turn.reference && !turn.loose;
+    // With a phrase waiting to be repeated, a hearing that was not clear and
+    // merely reads as the learner's language is no proof of a new sentence:
+    // an accented attempt gets written with whatever words come close
+    // ("wie geht's" as "Wickets, sí"). It is passed on without certainty, so
+    // the phrase is helped with instead of a made-up one being taught.
+    if (verdict === "native")
+      return pick(native, attempt && sureness(mine) < 0.7 ? 0.6 : 0.95);
+    if (verdict === "target") return pick(target, 0.95);
     // With a phrase to repeat it is taken as an attempt either way. Reading
     // as the learner's language, it is passed on as such without certainty:
     // if not one word of the phrase turns out to be in the recording, it was

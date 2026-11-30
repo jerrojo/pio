@@ -19,7 +19,9 @@ const fillers = new Set(
     " ",
   ),
 );
-export const isFiller = (key: string) => fillers.has(key);
+// A hum is written many ways ("mmh", "hmm", "mhm"): any run of m and h.
+export const isFiller = (key: string) =>
+  fillers.has(key) || /^(?=.*m)[hm]{2,}$/.test(key);
 
 export function canon(text: string, language = "") {
   const plain = text

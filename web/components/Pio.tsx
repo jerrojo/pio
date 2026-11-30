@@ -156,7 +156,11 @@ export function Pio() {
       hint?: string;
     } | null>(null),
     // The words were just practised one by one; next comes the whole phrase.
-    [whole, setWhole] = useState(false);
+    [whole, setWhole] = useState(false),
+    // The last attempt at the phrase was heard, but very quietly.
+    [faint, setFaint] = useState(false),
+    // A phrase of the review was just left for another day.
+    [later, setLater] = useState(false);
   // Guided practice: the words of the phrase that did not come through, the
   // one being worked on, and how many times it has been missed.
   // Weakest sound of each word in the last attempts, when the assessor names it.
@@ -246,8 +250,9 @@ export function Pio() {
   }
   // Attempts at the current phrase of which nothing was understood.
   const blank = useRef(0);
-  // Words of the phrase on turn that already came through alone: saying them
-  // alone again teaches nothing, so they are not practised twice.
+  // Words of the phrase on turn that already had their turn alone, whether
+  // they came through or were left after three tries: a word is not practised
+  // alone twice for the same phrase, so nobody goes round in circles on it.
   const known = useRef<{ text: string; words: Set<string> }>({
     text: "",
     words: new Set(),
@@ -255,6 +260,10 @@ export function Pio() {
   // How the last recording began: how long the microphone took to open and
   // when the voice started. Numbers only, to find cut-off beginnings.
   const micStat = useRef("");
+  // The loudest moment of the last recording.
+  const loudest = useRef(1);
+  // Attempts at the phrase on turn in a review that did not come through.
+  const stuck = useRef(0);
   // Turns Pío started by itself since the learner last touched the screen or
   // got a phrase right. A room with a TV on must not keep a session going.
   const unattended = useRef(0);
@@ -442,7 +451,9 @@ export function Pio() {
     voices.current.clear();
     proofs.current.clear();
     lastPlayback.current = null;
-    misses.current = 0;
+    misses.current = stuck.current = 0;
+    setFaint(false);
+    setLater(false);
     setRecovery(null);
     setResult(null);
     setIssue("");
@@ -696,6 +707,8 @@ export function Pio() {
     setResult(null);
     setMissed(false);
     setTries(0);
+    setFaint(false);
+    stuck.current = 0;
     setRemembered(false);
     setPaused(false);
     reference.current = {
@@ -772,6 +785,7 @@ export function Pio() {
     const item = quizzed.current;
     quizzed.current = null;
     setQuiz(null);
+    setLater(false);
     setRemembered(!!item && reply.outcome === "accepted");
     const verdict = item ? recallVerdict(item.text, reply) : null;
     if (item && verdict === "aside") {
@@ -882,12 +896,12 @@ export function Pio() {
     if (passed) {
       buzz(12);
       sound("word");
-      if (known.current.text !== phrase.text)
-        known.current = { text: phrase.text, words: new Set() };
-      known.current.words.add(d.words[d.at]);
     }
     if (!passed) sound("miss");
     if (passed || d.tries >= 2) {
+      if (known.current.text !== phrase.text)
+        known.current = { text: phrase.text, words: new Set() };
+      known.current.words.add(d.words[d.at]);
       d.at++;
       d.tries = 0;
     } else d.tries++;
@@ -969,8 +983,15 @@ export function Pio() {
       // Not yet, said gently, for a whole phrase that did not come through.
       if (!word && next.outcome === "practice") sound("miss");
       if (!word && next.outcome !== "practice") blank.current = 0;
+      // Heard very quietly, an attempt says little about the sounds: the
+      // advice then is to speak up, for a word and for a whole phrase alike.
+      const soft = next.outcome === "practice" && loudest.current < 0.05;
+      if (!word) setFaint(soft);
+      if (word && soft) hints.current.set(word, say.current.session.louder);
       // A listener's advice about the word just missed wins over a bare score.
-      if (word && next.tip) hints.current.set(word, next.tip);
+      else if (word && next.tip) hints.current.set(word, next.tip);
+      else if (word && hints.current.get(word) === say.current.session.louder)
+        hints.current.delete(word);
       if (
         word &&
         (next.outcome === "accepted" || next.outcome === "practice")
@@ -978,6 +999,32 @@ export function Pio() {
         misses.current = 0;
         setMissed(false);
         await nextWord(token, next.outcome === "accepted");
+      } else if (
+        next.outcome === "practice" &&
+        recall.current &&
+        ++stuck.current >= 3
+      ) {
+        // A review is a pause between phrases, not a lesson: a phrase that
+        // has not come through after three goes is left for tomorrow (it is
+        // already marked as missed) and the review moves on.
+        const r = recall.current,
+          left = r.queue[r.at]?.text;
+        r.queue = r.queue.filter((q, at) => at <= r.at || q.text !== left);
+        misses.current = 0;
+        if (!advance()) {
+          reference.current = null;
+          loose.current = false;
+          drill.current = null;
+          setStep(null);
+          setWhole(false);
+          setTries(0);
+          setFaint(false);
+          setResult(null);
+        }
+        setLater(true);
+        // Asking the next one starts a new turn of its own.
+        if (document.hidden) pause();
+        else startRef.current(true);
       } else if (
         next.outcome === "practice" &&
         (again = toDrill(
@@ -1218,6 +1265,7 @@ export function Pio() {
     manualStop.current = () => {
       if (!stopping) {
         stopping = true;
+        loudest.current = peak;
         // The loudest moment, to tell a dead microphone from a quiet room.
         micStat.current += `;peak=${peak.toFixed(3)}`;
         void finish(token, heard || blip);
@@ -1408,6 +1456,8 @@ export function Pio() {
                 whole,
                 recall: asking,
                 remembered,
+                faint,
+                later,
               },
               t,
             );

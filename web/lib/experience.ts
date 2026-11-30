@@ -114,6 +114,10 @@ export type Moment = {
   recall?: boolean;
   // The phrase just said well came from memory.
   remembered?: boolean;
+  // The last attempt was heard, but very quietly.
+  faint?: boolean;
+  // A phrase of the review was left for another day a moment ago.
+  later?: boolean;
 };
 // What Pío says about the moment, in the learner's language. It never claims
 // to be listening unless the microphone is really open, and it always names
@@ -129,17 +133,15 @@ export function sessionCopy(
   if (m.phase === "thinking") return t.thinking;
   if (m.recall) {
     const r = copy.recall;
+    const say = m.later ? `${r.later} ${r.say(language)}` : r.say(language);
     if (m.phase === "listening")
-      return {
-        title: m.missed ? t.missed : t.hearing,
-        description: r.say(language),
-      };
+      return { title: m.missed ? t.missed : t.hearing, description: say };
     if (m.paused)
       return {
         title: m.stopped ? t.stopped : t.waiting,
         description: r.tap(language),
       };
-    return { title: r.title, description: r.say(language) };
+    return { title: r.title, description: say };
   }
   if (m.drill) {
     const { at, total, again, hint, means } = m.drill;
@@ -175,11 +177,14 @@ export function sessionCopy(
     if (m.outcome === "practice")
       return {
         title: t.almost,
-        description: m.missing
-          ? t.missingBit
-          : m.focus
-            ? t.watchMarked
-            : t.slower,
+        // Heard too quietly, the words Pío would point at prove nothing.
+        description: m.faint
+          ? t.louder
+          : m.missing
+            ? t.missingBit
+            : m.focus
+              ? t.watchMarked
+              : t.slower,
       };
     if (m.outcome === "conversation")
       return { title: t.replies, description: t.listenThenAnswer(language) };
@@ -187,10 +192,17 @@ export function sessionCopy(
   }
   if (m.phase === "listening") {
     if (m.missed) return { title: t.missed, description: t.closer };
-    if (phrase) return { title: t.hearing, description: t.repeat };
+    if (phrase)
+      return {
+        title: t.hearing,
+        description: m.faint ? t.louder : t.repeat,
+      };
     if (m.outcome === "conversation")
       return { title: t.hearing, description: t.answerIn(language) };
-    return { title: t.hearing, description: t.calm };
+    return {
+      title: t.hearing,
+      description: m.later ? `${copy.recall.later} ${t.askHow}` : t.calm,
+    };
   }
   if (m.outcome === "accepted" && !m.paused)
     return m.remembered ? copy.recall.won : t.accepted;
@@ -207,15 +219,22 @@ export function sessionCopy(
   if (m.outcome === "practice")
     return {
       title: t.onceMore,
-      description: (m.tries || 0) >= 3 ? t.onceMoreMany : t.onceMoreCalm,
+      description: m.faint
+        ? t.louder
+        : (m.tries || 0) >= 3
+          ? t.onceMoreMany
+          : t.onceMoreCalm,
     };
   if (m.outcome === "translation") return t.nowYou;
   if (m.outcome === "conversation")
     return { title: t.keepTalking, description: t.answerIn(language) };
   return {
     title: t.ask,
-    description:
-      (m.streak || 0) >= 2 ? `${t.streak(m.streak!)} ${t.askHow}` : t.askHow,
+    description: m.later
+      ? `${copy.recall.later} ${t.askHow}`
+      : (m.streak || 0) >= 2
+        ? `${t.streak(m.streak!)} ${t.askHow}`
+        : t.askHow,
   };
 }
 // The big button always names what a tap does right now.

@@ -1410,3 +1410,77 @@ test("a phrase said well comes back from memory after longer and longer gaps", a
     "es-MX:de-DE",
   );
 });
+
+test("a hum is nobody's sentence: Pío neither answers it nor grades it", async () => {
+  const never = async (): Promise<never> => {
+    throw new Error("must not be asked");
+  };
+  const hum = (current: Turn, text: string) =>
+    runTurn(
+      Buffer.alloc(1),
+      current,
+      mock({
+        transcribe: async () => ({ text, language: "fr", confidence: 0.6 }),
+        assess: never,
+        generate: never,
+      }),
+      signal(),
+    );
+  // Real log: a near-silent "Mmh." on opening was answered as conversation.
+  assert.equal((await hum(turn, "Mmh.")).outcome, "no-speech");
+  assert.equal((await hum(turn, "Eh... mmm")).outcome, "no-speech");
+  assert.equal(
+    (await hum(scripted("Guten Morgen zusammen."), "Hmm.")).outcome,
+    "no-speech",
+  );
+});
+
+test("an unclear hearing that reads as the learner's language stays an attempt at the phrase", async () => {
+  // Real log: "Wie geht's…" was written as "Wickets, sí" (Spanish) and as
+  // "Wickets hier" (German), and Pío taught the made-up phrase «Wickets, ja».
+  const t = scripted("Wie geht's dir so?");
+  const run = (text: string, other: string) =>
+    runTurn(
+      Buffer.alloc(1),
+      t,
+      mock({
+        transcribe: async () => ({
+          text,
+          language: "es",
+          confidence: 0.6,
+          other,
+        }),
+        assess: async (_audio, current) => scribeEvidence(said(other), current),
+        generate: async () => "Ich habe Bauchschmerzen.",
+      }),
+      signal(),
+    );
+  const attempt = await run('"Wickets", sí.', "Wickets hier.");
+  assert.equal(attempt.outcome, "practice");
+  assert.equal(attempt.text, "Wie geht's dir so?");
+  // A sentence of their own with nothing of the phrase in it is still new.
+  assert.equal(
+    (await run("Me duele la panza.", "Me duele la panza.")).outcome,
+    "translation",
+  );
+});
+
+test("in guided practice the listener's advice is asked for before the recognition ends", async () => {
+  const order: string[] = [];
+  const result = await runTurn(
+    Buffer.alloc(1),
+    { ...scripted("Wasser"), intent: "target" },
+    mock({
+      transcribe: async () => {
+        await new Promise((done) => setTimeout(done, 5));
+        order.push("heard");
+        return { text: "Basel.", language: "de", confidence: 0.9 };
+      },
+      assess: async (_audio, current) => scribeEvidence(said("Basel"), current),
+      coach: async () => (order.push("coach"), "La w suena como v."),
+    }),
+    signal(),
+  );
+  assert.deepEqual(order, ["coach", "heard"]);
+  assert.equal(result.tip, "La w suena como v.");
+});

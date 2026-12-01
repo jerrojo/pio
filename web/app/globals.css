@@ -3486,3 +3486,69 @@ body {
     min-height: 44px;
   }
 }
+
+/* ==== A little more feel. */
+
+/* While Pío says the phrase the words light up one by one, so the eye can
+   follow the voice: the ones to come wait dimmed, the one in the air is
+   mint. */
+.phrase-card :is(.word, .plain) {
+  transition:
+    opacity 0.18s,
+    color 0.18s;
+}
+.phrase-card .unsaid {
+  opacity: 0.42;
+}
+.phrase-card .saying {
+  color: var(--mint);
+}
+/* A faint weave of dots behind Pío gives the dark some depth; it fades out
+   before it reaches the phrase. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(#ffffff12 1px, transparent 1.6px) 0 0 / 22px 22px;
+  -webkit-mask-image: radial-gradient(
+    120% 60% at 50% 0,
+    #000 0,
+    transparent 72%
+  );
+  mask-image: radial-gradient(120% 60% at 50% 0, #000 0, transparent 72%);
+}
+/* A soft light behind the phrase, so a tall card is not a flat slab. */
+.phrase-card {
+  background:
+    radial-gradient(90% 55% at 50% 48%, #ffffff0b 0, transparent 70%),
+    linear-gradient(165deg, #1b3134 0, var(--panel) 62%);
+}
+.phrase-card.practice {
+  background:
+    radial-gradient(90% 55% at 50% 48%, #ffffff0a 0, transparent 70%),
+    linear-gradient(165deg, #2b2a22 0, var(--panel) 62%);
+}
+.phrase-card.accepted {
+  background:
+    radial-gradient(90% 55% at 50% 48%, #c0e99f14 0, transparent 70%),
+    linear-gradient(160deg, #1d3a2f, var(--panel) 70%);
+}
+/* The two actions beside the microphone read as buttons. */
+.conversation.has-phrase .dock-actions .text-button {
+  min-width: 84px;
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.conversation.has-phrase .dock-actions .text-button:hover {
+  background: #ffffff14;
+}
+/* A long idea for a first phrase still leaves the short screen in one piece. */
+@media (min-height: 600px) {
+  @container stage (max-height: 640px) {
+    .framed .conversation:not(.has-phrase) .dock {
+      padding-top: 8px;
+    }
+  }
+}

@@ -14,6 +14,7 @@ export function PhraseCard({
   current,
   meanings,
   playing,
+  saying,
   copy,
   language,
 }: {
@@ -29,6 +30,8 @@ export function PhraseCard({
   meanings?: string[];
   // Pío's voice is saying the phrase right now.
   playing?: boolean;
+  // Which word of the phrase the voice is on, to follow along.
+  saying?: number | null;
   // The words of the interface, and the name of the language of the phrase,
   // both in the learner's own language.
   copy: Copy;
@@ -99,12 +102,26 @@ export function PhraseCard({
             );
           // Words sit at the even places; under each goes what it means.
           // The room is kept from the start, before the meanings arrive.
-          if (!meanings || index % 2 || !part) return word;
+          const place =
+            saying == null || index % 2
+              ? ""
+              : index / 2 < saying
+                ? "said"
+                : index / 2 === saying
+                  ? "saying"
+                  : "unsaid";
+          if (index % 2 || !part) return word;
+          if (!meanings)
+            return (
+              <span key={index} className={`plain ${place}`}>
+                {word}
+              </span>
+            );
           const meaning = meanings[index / 2];
           return (
             <span
               key={index}
-              className="word"
+              className={`word ${place}`}
               style={{ "--i": index / 2 } as CSSProperties}
             >
               {word}

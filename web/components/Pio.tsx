@@ -206,6 +206,8 @@ export function Pio() {
     [closed, setClosed] = useState<{ won: number; total: number } | null>(null),
     // The phrase just said well came from memory.
     [remembered, setRemembered] = useState(false),
+    // The word of the phrase Pío's voice is on right now, to follow along.
+    [saying, setSaying] = useState<number | null>(null),
     [slow, setSlow] = useState(false),
     [settingsRevision, setSettingsRevision] = useState(0),
     [recovery, setRecovery] = useState<
@@ -654,6 +656,34 @@ export function Pio() {
         setRecovery("play");
       };
       go("speaking");
+      // The phrase lights up word by word as it is said. The voice gives no
+      // timings, so each word gets a share of the clip by its length: close
+      // enough to follow with the eyes.
+      if (!word) {
+        const lengths = text
+          .trim()
+          .split(/\s+/)
+          .map((w) => w.length + 1);
+        const whole = lengths.reduce((a, b) => a + b, 0);
+        const follow = () => {
+          if (!mine() || player.ended) {
+            setSaying(null);
+            return;
+          }
+          const length = player.duration;
+          if (Number.isFinite(length) && length > 0) {
+            // The clip ends with a moment of silence.
+            let left =
+              Math.min(1, player.currentTime / (length * 0.94)) * whole;
+            let at = 0;
+            while (at < lengths.length - 1 && left > lengths[at])
+              left -= lengths[at++];
+            setSaying(at);
+          }
+          requestAnimationFrame(follow);
+        };
+        requestAnimationFrame(follow);
+      }
       try {
         await player.play();
       } catch {
@@ -1842,6 +1872,7 @@ export function Pio() {
                 onPlay={listen}
                 current={step?.word}
                 playing={phase === "speaking"}
+                saying={phase === "speaking" && !step ? saying : null}
                 meanings={glosses[result.text]}
                 copy={t}
                 language={languageIn(preferences.target, ui)}

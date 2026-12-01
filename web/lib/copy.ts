@@ -250,6 +250,8 @@ const es = {
     unclearMany: "No se entendieron bien:",
     listen: "Escuchar",
     slow: "Despacio",
+    previous: "Frase anterior",
+    next: "Frase siguiente",
   },
   form: {
     mine: "Mi idioma",
@@ -508,6 +510,8 @@ const en: Copy = {
     unclearMany: "These weren't clear:",
     listen: "Listen",
     slow: "Slowly",
+    previous: "Previous phrase",
+    next: "Next phrase",
   },
   form: {
     mine: "My language",
@@ -780,6 +784,8 @@ const de: Copy = {
     unclearMany: "Die waren nicht gut zu verstehen:",
     listen: "Anhören",
     slow: "Langsam",
+    previous: "Vorheriger Satz",
+    next: "Nächster Satz",
   },
   form: {
     mine: "Meine Sprache",
@@ -1047,6 +1053,8 @@ const fr: Copy = {
     unclearMany: "Pas bien compris :",
     listen: "Écouter",
     slow: "Lentement",
+    previous: "Phrase précédente",
+    next: "Phrase suivante",
   },
   form: {
     mine: "Ma langue",
@@ -1314,6 +1322,8 @@ const it: Copy = {
     unclearMany: "Non si sono capite bene:",
     listen: "Ascolta",
     slow: "Lentamente",
+    previous: "Frase precedente",
+    next: "Frase successiva",
   },
   form: {
     mine: "La mia lingua",
@@ -1573,6 +1583,8 @@ const pt: Copy = {
     unclearMany: "Não se entenderam bem:",
     listen: "Ouvir",
     slow: "Devagar",
+    previous: "Frase anterior",
+    next: "Próxima frase",
   },
   form: {
     mine: "O meu idioma",

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Copy } from "../lib/copy";
 import type { Locale, Result } from "../lib/domain";
 import { canon } from "../lib/words";
@@ -15,6 +15,9 @@ export function PhraseCard({
   meanings,
   playing,
   saying,
+  pager,
+  onTurn,
+  enter,
   copy,
   language,
 }: {
@@ -32,6 +35,12 @@ export function PhraseCard({
   playing?: boolean;
   // Which word of the phrase the voice is on, to follow along.
   saying?: number | null;
+  // The place of this phrase among the learner's phrases, when there are
+  // others to go to; going there, by button or by swiping the card; and the
+  // side this one came in from.
+  pager?: { at: number; total: number } | null;
+  onTurn?: (by: number) => void;
+  enter?: string;
   // The words of the interface, and the name of the language of the phrase,
   // both in the learner's own language.
   copy: Copy;
@@ -49,11 +58,62 @@ export function PhraseCard({
     result.evidence?.mode === "scripted" &&
     result.evidence.words.length > 1;
   const score = graded ? Math.round(result.evidence!.accuracy / 10) : null;
+  // Swiping the card sideways leafs through the phrases. The card follows
+  // the finger a little, so the gesture is felt before it is let go.
+  const card = useRef<HTMLElement>(null);
+  const touch = useRef<{ x: number; y: number; side: boolean } | null>(null);
+  const can = (by: number) =>
+    !!pager && !disabled && pager.at + by >= 1 && pager.at + by <= pager.total;
+  const settle = () => {
+    touch.current = null;
+    const el = card.current;
+    if (!el) return;
+    el.style.transition = "transform 0.2s, opacity 0.2s";
+    el.style.transform = "";
+    el.style.opacity = "";
+  };
   return (
     <article
+      ref={card}
+      onTouchStart={(e) => {
+        if (!pager || e.touches.length !== 1) return;
+        touch.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          side: false,
+        };
+      }}
+      onTouchMove={(e) => {
+        const t = touch.current,
+          el = card.current;
+        if (!t || !el) return;
+        const dx = e.touches[0].clientX - t.x,
+          dy = e.touches[0].clientY - t.y;
+        // Up and down belongs to reading a long phrase.
+        if (!t.side && Math.abs(dy) > Math.abs(dx)) {
+          touch.current = null;
+          return;
+        }
+        if (Math.abs(dx) < 10) return;
+        t.side = true;
+        // Against the end of the deck the card barely gives.
+        const give = can(dx < 0 ? 1 : -1) ? 0.6 : 0.15;
+        el.style.transition = "none";
+        el.style.transform = `translateX(${dx * give}px) rotate(${dx * give * 0.02}deg)`;
+        el.style.opacity = String(1 - Math.min(0.4, Math.abs(dx) / 500));
+      }}
+      onTouchEnd={(e) => {
+        const t = touch.current;
+        if (!t) return;
+        const dx = e.changedTouches[0].clientX - t.x;
+        const by = dx < 0 ? 1 : -1;
+        settle();
+        if (t.side && Math.abs(dx) > 64 && can(by)) onTurn?.(by);
+      }}
+      onTouchCancel={settle}
       // "conversation" is also the name of the page section, whose spacing
       // must not reach this card.
-      className={`phrase-card ${result.outcome === "conversation" ? "reply" : result.outcome} ${result.text.length > 60 ? "long" : ""}`}
+      className={`phrase-card ${result.outcome === "conversation" ? "reply" : result.outcome} ${result.text.length > 60 ? "long" : ""} ${enter || ""}`}
       aria-label={copy.card.label}
     >
       <div className="phrase-top">
@@ -77,6 +137,27 @@ export function PhraseCard({
           >
             <Count to={score} />
             <small>/10</small>
+          </span>
+        )}
+        {pager && (
+          <span className="pager">
+            <button
+              aria-label={copy.card.previous}
+              disabled={!can(-1)}
+              onClick={() => onTurn?.(-1)}
+            >
+              <Icon name="arrow" size={16} />
+            </button>
+            <span aria-hidden="true">
+              {pager.at}/{pager.total}
+            </span>
+            <button
+              aria-label={copy.card.next}
+              disabled={!can(1)}
+              onClick={() => onTurn?.(1)}
+            >
+              <Icon name="arrow" size={16} />
+            </button>
           </span>
         )}
       </div>

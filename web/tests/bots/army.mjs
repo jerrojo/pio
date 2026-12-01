@@ -2105,6 +2105,103 @@ Object.assign(scenarios, {
       "ready again when the network returns",
     );
   },
+  // Leafing through the phrases with a phrase on screen: by the arrows on
+  // the card and by swiping it.
+  async leaf(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    const stored = [
+      {
+        pair,
+        text: "Guten Morgen.",
+        proof: "proof",
+        prompt: "Buenos días.",
+        step: 1,
+        due: "2099-01-01",
+      },
+      {
+        pair,
+        text: "Vielen Dank.",
+        proof: "proof",
+        prompt: "Muchas gracias.",
+        step: 1,
+        due: "2099-01-02",
+      },
+    ];
+    await open(
+      c,
+      { turns: ["translation"] },
+      { ...prefs(c.native, c.target), "pio.recall.v1": JSON.stringify(stored) },
+    );
+    await click(".mic-button");
+    if (!(await until(hasCard("translation"), 20000, "translation arrives")))
+      return;
+    await js(`window.__mute = true`);
+    const phrase = `document.querySelector('.phrase-card > p')?.textContent.replace(/m\\d/g,'').trim()`;
+    const place = `document.querySelector('.pager > span')?.textContent`;
+    await expect(
+      (await js(place)) === "3/3",
+      "the new phrase is the last of three: " + (await js(place)),
+      "leaf",
+    );
+    await expect(
+      await js(`document.querySelector('.pager button:last-child').disabled`),
+      "nothing after the last phrase",
+      "leaf",
+    );
+    await js(
+      `document.querySelector('.pager button[aria-label=${JSON.stringify(t.card.previous)}]').click()`,
+    );
+    if (
+      !(await until(
+        `${place} === "2/3" && document.querySelector('.phrase-card > p').textContent.includes("Vielen")`,
+        5000,
+        "the arrow goes to the phrase before",
+      ))
+    )
+      return;
+    await expect(
+      await js(
+        `document.querySelector('.bubble.mine p')?.textContent === "Muchas gracias."`,
+      ),
+      "what the phrase means is shown with it",
+      "leaf",
+    );
+    await until(
+      micIs("speaking") + "||" + micIs("listening"),
+      8000,
+      "Pío says the phrase it turned to",
+    );
+    await sleep(500);
+    await audit("leaf", c.native);
+    const swipe = (dx) =>
+      js(`(()=>{const el=document.querySelector('.phrase-card'), r=el.getBoundingClientRect(), y=r.top+60, x=r.left+r.width/2;
+        const at=(x)=>new Touch({identifier:1,target:el,clientX:x,clientY:y});
+        const fire=(type,x,list)=>el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:list?[at(x)]:[],targetTouches:list?[at(x)]:[],changedTouches:[at(x)]}));
+        fire('touchstart',x,true); fire('touchmove',x+${dx}/2,true); fire('touchmove',x+${dx},true); fire('touchend',x+${dx},false);})()`);
+    await swipe(140);
+    if (
+      !(await until(
+        `${place} === "1/3" && document.querySelector('.phrase-card > p').textContent.includes("Guten")`,
+        5000,
+        "swiping right goes to the phrase before",
+      ))
+    )
+      return;
+    await swipe(140);
+    await sleep(600);
+    await expect(
+      (await js(place)) === "1/3",
+      "swiping past the first phrase stays on it",
+      "leaf",
+    );
+    await swipe(-140);
+    await until(
+      `${place} === "2/3"`,
+      5000,
+      "swiping left goes to the phrase after",
+    );
+  },
   async recallStuck(c) {
     const t = copyFor(c.native);
     const pair = `${c.native}:${c.target}`;
@@ -2197,6 +2294,7 @@ Object.assign(scenarios, {
 });
 for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
 for (const n of locales) add("recallStuck", n, n === "fr-FR" ? small : phone);
+for (const n of locales) add("leaf", n, n === "de-DE" ? small : phone);
 for (const n of locales) add("waited", n, n === "de-DE" ? small : phone);
 add("waited", "es-MX", { w: 440, h: 956 });
 for (const n of ["es-MX", "en-US", "fr-FR"]) add("dropped", n, phone);

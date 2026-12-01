@@ -239,6 +239,11 @@ export function Pio() {
     won: number;
   } | null>(null);
   const quizzed = useRef<Recall | null>(null);
+  // Phrases of this visit that are not yet among the ones kept for review:
+  // together they are the deck the learner can leaf through.
+  const extras = useRef<{ text: string; proof: string; prompt: string }[]>([]);
+  // Which way the phrase on screen came in, for its entrance.
+  const [slide, setSlide] = useState({ by: 0, n: 0 });
   const recallList = useRef<Recall[]>([]);
   // What each phrase of this visit means, in the learner's own words.
   const prompts = useRef(new Map<string, string>());
@@ -513,6 +518,7 @@ export function Pio() {
     if (p.native === preferences?.native && p.target === preferences?.target)
       return;
     reset();
+    extras.current = [];
     setPreferences(p);
     // With the languages chosen there is nothing left to set up: Pío starts
     // listening by itself. Sound and the audio clock must be unlocked inside
@@ -906,6 +912,21 @@ export function Pio() {
     setResult(reply);
     setMissed(false);
     if (reply.voice) proofs.current.set(reply.text, reply.voice);
+    const proof = reply.voice || proofs.current.get(reply.text);
+    if (
+      proof &&
+      reply.reference &&
+      reply.outcome !== "conversation" &&
+      !extras.current.some((e) => e.text === reply.text)
+    )
+      extras.current = [
+        ...extras.current,
+        {
+          text: reply.text,
+          proof,
+          prompt: prompts.current.get(reply.text) || meaning || "",
+        },
+      ].slice(-40);
     explain(reply.text);
     // The phrase stays after it is said well, and Pío's own answers become
     // phrases too, so saying either again is graded, never answered.
@@ -1500,6 +1521,46 @@ export function Pio() {
       word,
     );
   }
+  // The learner's phrases in this pair of languages, oldest first: the ones
+  // kept for review and then this visit's new ones.
+  function deck() {
+    if (!preferences) return [];
+    const pair = `${preferences.native}:${preferences.target}`;
+    const kept = recallList.current
+      .filter((r) => r.pair === pair)
+      .map((r) => ({ text: r.text, proof: r.proof, prompt: r.prompt || "" }));
+    return [
+      ...kept,
+      ...extras.current.filter((e) => !kept.some((k) => k.text === e.text)),
+    ];
+  }
+  // To the phrase before or after the one on screen: Pío says it and
+  // listens, as if it had just been translated.
+  function turn(by: number) {
+    const list = deck(),
+      at = list.findIndex((c) => c.text === result?.text),
+      item = list[at + by];
+    if (at < 0 || !item || !preferences || live.current === "thinking") return;
+    unlockVoice();
+    buzz(8);
+    reset();
+    setSlide((s) => ({ by, n: s.n + 1 }));
+    keep({
+      id: crypto.randomUUID(),
+      outcome: "translation",
+      heard: item.prompt,
+      text: item.text,
+      reference: {
+        id: crypto.randomUUID(),
+        text: item.text,
+        locale: preferences.target,
+      },
+      evidence: null,
+      focus: [],
+      voice: item.proof,
+    });
+    void play(item.text, epoch.current, true);
+  }
   // Back to a phrase left pending: Pío says it and listens, as if it had
   // just been translated.
   function revisit(item: Pending) {
@@ -1537,6 +1598,10 @@ export function Pio() {
   const hard = preferences ? hardToday(review, preferences) : [];
   const due = preferences ? dueRecall(recalls, preferences).slice(0, 5) : [];
   const asking = !!quiz && !result;
+  // Where the phrase on screen sits among the learner's phrases. Not during
+  // a review, which has its own order.
+  const cards = result?.text && !round && recalls ? deck() : [];
+  const where = cards.findIndex((c) => c.text === result?.text);
   // The review is offered on a clear screen, never under a phrase.
   const offer = due.length > 0 && !result;
   const next = preferences
@@ -1873,6 +1938,17 @@ export function Pio() {
                 current={step?.word}
                 playing={phase === "speaking"}
                 saying={phase === "speaking" && !step ? saying : null}
+                pager={
+                  where >= 0 && cards.length > 1
+                    ? { at: where + 1, total: cards.length }
+                    : null
+                }
+                onTurn={turn}
+                enter={
+                  slide.by
+                    ? `from-${slide.by > 0 ? "right" : "left"}-${slide.n % 2}`
+                    : ""
+                }
                 meanings={glosses[result.text]}
                 copy={t}
                 language={languageIn(preferences.target, ui)}

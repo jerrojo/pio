@@ -3552,3 +3552,86 @@ body::before {
     }
   }
 }
+
+/* Leafing through the phrases: two small arrows on the card and its place
+   among them, and the same by swiping the card sideways. */
+.phrase-card {
+  touch-action: pan-y;
+}
+.phrase-top > span:not(.phrase-badge, .score, .pager) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin: -12px -10px -12px auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.phrase-top .score + .pager {
+  margin-left: 0;
+}
+.pager button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+.pager button:first-child svg {
+  transform: scaleX(-1);
+}
+.pager button:disabled {
+  opacity: 0.25;
+}
+@media (max-width: 360px) {
+  .pager > span {
+    display: none;
+  }
+}
+.phrase-card:is(.from-right-0, .from-right-1) {
+  animation: from-right-0 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.phrase-card.from-right-1 {
+  animation-name: from-right-1;
+}
+.phrase-card:is(.from-left-0, .from-left-1) {
+  animation: from-left-0 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.phrase-card.from-left-1 {
+  animation-name: from-left-1;
+}
+@keyframes from-right-0 {
+  from {
+    opacity: 0;
+    transform: translateX(48px) rotate(1.5deg);
+  }
+}
+@keyframes from-right-1 {
+  from {
+    opacity: 0;
+    transform: translateX(48px) rotate(1.5deg);
+  }
+}
+@keyframes from-left-0 {
+  from {
+    opacity: 0;
+    transform: translateX(-48px) rotate(-1.5deg);
+  }
+}
+@keyframes from-left-1 {
+  from {
+    opacity: 0;
+    transform: translateX(-48px) rotate(-1.5deg);
+  }
+}

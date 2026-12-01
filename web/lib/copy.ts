@@ -39,6 +39,7 @@ const es = {
     "Tu navegador tiene el sonido bloqueado. Toca para oír la frase.",
   saveFailed: "No pude guardar tus idiomas para la próxima visita.",
   stumble: "Tuvimos un tropiezo",
+  dropped: "Se cortó la conexión",
   connection: {
     checking: {
       title: "Despertando a pío…",
@@ -286,6 +287,7 @@ const en: Copy = {
   soundBlocked: "Your browser has sound blocked. Tap to hear the phrase.",
   saveFailed: "I couldn't save your languages for your next visit.",
   stumble: "We hit a bump",
+  dropped: "The connection dropped",
   connection: {
     checking: {
       title: "Waking pío up…",
@@ -540,6 +542,7 @@ const de: Copy = {
   saveFailed:
     "Ich konnte deine Sprachen nicht für den nächsten Besuch speichern.",
   stumble: "Wir sind gestolpert",
+  dropped: "Die Verbindung ist weg",
   connection: {
     checking: {
       title: "pío wacht auf…",
@@ -793,6 +796,7 @@ const fr: Copy = {
   saveFailed:
     "Je n'ai pas pu enregistrer tes langues pour la prochaine visite.",
   stumble: "On a trébuché",
+  dropped: "La connexion a été coupée",
   connection: {
     checking: {
       title: "Je réveille pío…",
@@ -1048,6 +1052,7 @@ const it: Copy = {
   saveFailed:
     "Non sono riuscito a salvare le tue lingue per la prossima visita.",
   stumble: "Abbiamo avuto un intoppo",
+  dropped: "È caduta la connessione",
   connection: {
     checking: {
       title: "Sto svegliando pío…",
@@ -1300,6 +1305,7 @@ const pt: Copy = {
     "O seu navegador está com o som bloqueado. Toque para ouvir a frase.",
   saveFailed: "Não consegui guardar os seus idiomas para a próxima visita.",
   stumble: "Tivemos um tropeço",
+  dropped: "A conexão caiu",
   connection: {
     checking: {
       title: "Acordando o pío…",

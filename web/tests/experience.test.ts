@@ -123,8 +123,16 @@ test("Pío's gesture follows the live phase and never celebrates or invites spee
   assert.equal(mascotMood("idle", "ready", "translation", true), "sleepy");
   assert.equal(mascotMood("waking", "ready", "accepted"), "idle");
   assert.equal(mascotMood("idle", "checking", "accepted"), "thinking");
+  // Without a connection Pío looks for the signal instead of dozing off.
+  assert.equal(mascotMood("idle", "offline", "accepted"), "lost");
+  assert.equal(mascotMood("idle", "ready", "practice", false, true), "lost");
+  assert.equal(
+    mascotMood("listening", "ready", undefined, false, true),
+    "listening",
+  );
   for (const connection of ["offline", "access", "unconfigured"] as const) {
-    assert.equal(mascotMood("idle", connection, "accepted"), "sleepy");
+    if (connection !== "offline")
+      assert.equal(mascotMood("idle", connection, "accepted"), "sleepy");
     assert.ok(connectionCopy[connection].title);
     assert.ok(connectionCopy[connection].description);
   }

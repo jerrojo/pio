@@ -144,7 +144,9 @@ export class Recorder {
       throw error;
     }
   }
-  async finish() {
+  // `from`: seconds of waiting at the start that are left out, so a learner
+  // who took their time does not send a long silence.
+  async finish(from = 0) {
     if (this.closed || !this.context || !this.node)
       throw new Error("cancelled");
     const rate = this.context.sampleRate;
@@ -161,6 +163,17 @@ export class Recorder {
         this.node!.port.postMessage("flush");
       });
       if (this.closed) throw new Error("cancelled");
+      let skip = Math.floor(Math.max(0, from) * rate);
+      while (skip > 0 && this.chunks.length > 1) {
+        const first = this.chunks[0];
+        if (first.length <= skip) {
+          skip -= first.length;
+          this.chunks.shift();
+        } else {
+          this.chunks[0] = first.subarray(skip);
+          skip = 0;
+        }
+      }
       if (rate === 16000)
         return new Blob([encodeWav(this.chunks, rate)], { type: "audio/wav" });
       // Use the browser's audio resampler before PCM encoding, preserving speech detail.

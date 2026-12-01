@@ -56,6 +56,8 @@ export type Mood =
   | "happy"
   // After a miss: Pío cheers the learner on.
   | "cheer"
+  // The connection dropped: Pío looks for the signal.
+  | "lost"
   | "sleepy";
 // Pío's gesture. The live phase always wins over an old result, and Pío never
 // celebrates or invites speech while practice is blocked.
@@ -64,6 +66,8 @@ export function mascotMood(
   connection: Connection,
   outcome?: Result["outcome"],
   paused = false,
+  // The last thing Pío tried did not get through the network.
+  lost = false,
 ): Mood {
   if (phase === "listening") return "listening";
   if (phase === "permission") return "curious";
@@ -71,8 +75,10 @@ export function mascotMood(
   if (phase === "thinking" || phase === "preparing-voice") return "thinking";
   if (phase === "speaking") return "speaking";
   if (connection === "checking") return "thinking";
+  if (connection === "offline") return "lost";
   if (connection !== "ready") return "sleepy";
   if (phase === "waking") return "idle";
+  if (lost) return "lost";
   if (paused) return "sleepy";
   if (outcome === "accepted") return "happy";
   if (outcome === "practice") return "cheer";

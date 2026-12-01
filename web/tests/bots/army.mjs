@@ -436,8 +436,22 @@ const scenarios = {
     const [spec, key] = c.arg;
     await open(c, { turns: [spec, "translation"] }, prefs(c.native, c.target));
     await click(".mic-button");
-    if (!(await until(title(t.stumble), 20000, `error ${spec} is shown`)))
+    // A turn the network swallowed is named for what it is, and Pío looks
+    // for the signal.
+    const net = key === "TypeError" || key === "TimeoutError";
+    if (
+      !(await until(
+        title(net ? t.dropped : t.stumble),
+        20000,
+        `error ${spec} is shown`,
+      ))
+    )
       return;
+    await expect(
+      (await js(`!!document.querySelector('.pio-orb.lost')`)) === net,
+      "Pío looks for the signal only when the network failed",
+      spec,
+    );
     const wanted = key === "failed" ? t.failed : t.errors[key];
     await expect(
       await js(describes(wanted)),
@@ -1869,7 +1883,7 @@ Object.assign(scenarios, {
       ))
     )
       return;
-    if (!(await until(micIs("idle"), 15000, "nothing said: Pío waits"))) return;
+    if (!(await until(micIs("idle"), 30000, "nothing said: Pío waits"))) return;
     await audit("waiting", c.native);
     await expect(
       await clickText(t.recall.leave),
@@ -1974,6 +1988,117 @@ Object.assign(scenarios, {
   // A phrase of the review that does not come through after three goes is
   // left for tomorrow: the review moves on by itself, says so, and does not
   // ask for that phrase again at the end.
+  // A phrase on screen and nobody answers. Pío keeps listening a good while,
+  // then rests, and the phrase keeps its whole card: nothing else squeezes in.
+  async waited(c) {
+    const t = copyFor(c.native);
+    const pair = `${c.native}:${c.target}`;
+    const now = new Date();
+    const day = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
+    await open(
+      c,
+      { turns: ["translation"] },
+      {
+        ...prefs(c.native, c.target),
+        "pio.mastery.v3": JSON.stringify([
+          { id: "a", pair, phrase: "guten morgen", day },
+          { id: "b", pair, phrase: "danke schon", day },
+        ]),
+        "pio.review.v1": JSON.stringify([
+          {
+            pair,
+            text: "Kann ich Wasser haben?",
+            proof: "proof",
+            words: ["Wie", "dich", "sehen", "Wickets", "ja", "Frohe"],
+            day,
+          },
+        ]),
+      },
+    );
+    await click(".mic-button");
+    if (!(await until(hasCard("translation"), 20000, "translation arrives")))
+      return;
+    await js(`window.__mute = true`);
+    if (!(await until(micIs("listening"), 15000, "listens for the phrase")))
+      return;
+    const from = Date.now();
+    await sleep(12000);
+    await expect(
+      await js(micIs("listening")),
+      "still listening after twelve seconds of silence",
+      "patience",
+    );
+    if (
+      !(await until(
+        micIs("idle") + "&&" + title(t.session.waiting),
+        20000,
+        "rests after a long silence",
+      ))
+    )
+      return;
+    await expect(
+      Date.now() - from > 18000,
+      "waited about twenty seconds: " + (Date.now() - from),
+      "patience",
+    );
+    await sleep(600);
+    await audit("waited", c.native);
+    await expect(
+      await js(
+        `(()=>{const c=document.querySelector('.phrase-card'), a=document.querySelector('.phrase-actions').getBoundingClientRect(), b=c.getBoundingClientRect(); return c.scrollHeight <= c.clientHeight + 1 && a.bottom <= b.bottom})()`,
+      ),
+      "the whole phrase card shows, with its buttons",
+      "waited",
+    );
+    await expect(
+      await js(`!document.querySelector('.recap, .revisit')`),
+      "nothing else is offered while a phrase is on screen",
+      "waited",
+    );
+  },
+  // The network goes away in the middle of a session: Pío stops listening,
+  // looks for the signal and asks to check the connection. Back online it is
+  // ready again without a reload.
+  async dropped(c) {
+    const t = copyFor(c.native);
+    await open(c, { turns: ["translation", "ok"] }, prefs(c.native, c.target));
+    await click(".mic-button");
+    if (!(await until(hasCard("translation"), 20000, "translation arrives")))
+      return;
+    await js(`window.__mute = true`);
+    if (!(await until(micIs("listening"), 15000, "listens"))) return;
+    await js(
+      `(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});window.dispatchEvent(new Event('offline'))})()`,
+    );
+    if (
+      !(await until(
+        title(t.connection.offline.title) +
+          "&&!!document.querySelector('.pio-orb.lost .mood-lost')",
+        5000,
+        "Pío says the connection is gone and looks for it",
+      ))
+    )
+      return;
+    await sleep(600);
+    await audit("dropped", c.native);
+    await expect(
+      await js(`!document.querySelector('.mic-button')`),
+      "no microphone without a network",
+      "dropped",
+    );
+    await js(
+      `(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});window.dispatchEvent(new Event('online'))})()`,
+    );
+    await until(
+      micIs("idle") + "&&!document.querySelector('.pio-orb.lost')",
+      8000,
+      "ready again when the network returns",
+    );
+  },
   async recallStuck(c) {
     const t = copyFor(c.native);
     const pair = `${c.native}:${c.target}`;
@@ -2066,6 +2191,9 @@ Object.assign(scenarios, {
 });
 for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
 for (const n of locales) add("recallStuck", n, n === "fr-FR" ? small : phone);
+for (const n of locales) add("waited", n, n === "de-DE" ? small : phone);
+add("waited", "es-MX", { w: 440, h: 956 });
+for (const n of ["es-MX", "en-US", "fr-FR"]) add("dropped", n, phone);
 for (const n of locales) add("recallAside", n, phone);
 add("recallAside", "es-MX", small);
 add("recall", "es-MX", short);

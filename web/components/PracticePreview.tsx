@@ -23,6 +23,7 @@ const moods: Mood[] = [
   "speaking",
   "happy",
   "cheer",
+  "lost",
   "sleepy",
 ];
 export function PracticePreview() {

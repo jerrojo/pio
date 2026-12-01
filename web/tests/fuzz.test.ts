@@ -311,7 +311,7 @@ test("Pío has something to say in every moment, in every language", () => {
           ] as const)
             assert.match(
               mascotMood(phase, connection, outcome, paused),
-              /^(idle|curious|listening|thinking|speaking|happy|cheer|sleepy)$/,
+              /^(idle|curious|listening|thinking|speaking|happy|cheer|lost|sleepy)$/,
             );
     }
   }

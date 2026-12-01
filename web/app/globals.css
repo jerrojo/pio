@@ -309,8 +309,50 @@ p {
 .mood-thinking .f-thinking,
 .mood-happy .f-happy,
 .mood-cheer .f-cheer,
+.mood-lost .f-thinking,
 .mood-sleepy .f-sleepy {
   opacity: 1;
+}
+/* No connection: Pío looks up and around for the signal, which keeps trying
+   to come in above it. */
+.mood-lost .f-thinking {
+  animation: pose-b 0.45s var(--spring);
+}
+.mood-lost .m-figure {
+  animation: search 3.6s ease-in-out infinite;
+}
+.mood-lost .m-signal {
+  display: block;
+  right: 0;
+  top: 0;
+  width: 30%;
+  overflow: visible;
+  animation: pose-a 0.45s var(--spring);
+}
+.m-signal path {
+  stroke: var(--amber);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  opacity: 0.22;
+  animation: signal 1.8s ease-in-out infinite;
+}
+.m-signal path:nth-of-type(2) {
+  animation-delay: -1.5s;
+}
+.m-signal path:nth-of-type(1) {
+  animation-delay: -1.2s;
+}
+.m-signal circle {
+  fill: var(--amber);
+}
+.pio-orb.lost .pio-halo {
+  background: radial-gradient(
+    circle,
+    #f2c38e3d 0,
+    #f2c38e14 46%,
+    transparent 70%
+  );
+  animation: breathe 2.6s ease-in-out infinite;
 }
 .mood-cheer .f-cheer {
   animation: pose-a 0.45s var(--spring);
@@ -1074,6 +1116,31 @@ select {
 @keyframes lean {
   50% {
     transform: rotate(-3deg) scale(1.03);
+  }
+}
+@keyframes search {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  40% {
+    transform: rotate(-5deg) translateY(-1%);
+  }
+  60%,
+  80% {
+    transform: rotate(5deg) translateY(-1%);
+  }
+}
+@keyframes signal {
+  0%,
+  45%,
+  100% {
+    opacity: 0.22;
+  }
+  15%,
+  30% {
+    opacity: 1;
   }
 }
 @keyframes ponder {
@@ -2559,4 +2626,180 @@ select:hover {
 }
 .language-form .primary {
   margin-top: 16px;
+}
+
+/* Depth. A second, fainter light rises from under the microphone; cards are
+   lit from their top corner and cast a soft shadow, so the phrase reads as
+   the thing in the learner's hands rather than a box on a page. */
+body {
+  background:
+    radial-gradient(720px 420px at 50% -80px, #1c3a37 0, transparent 70%),
+    radial-gradient(
+      620px 320px at 50% calc(100% + 90px),
+      #17332d 0,
+      transparent 70%
+    ),
+    var(--bg);
+  background-repeat: no-repeat;
+}
+.phrase-card,
+.quiz,
+.recap,
+.revisit {
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 18px 40px -22px #000d;
+}
+.phrase-card {
+  position: relative;
+  background: linear-gradient(165deg, #1b3134 0, var(--panel) 62%);
+  transition:
+    border-color 0.35s,
+    box-shadow 0.35s;
+}
+.phrase-card.practice {
+  background: linear-gradient(165deg, #2b2a22 0, var(--panel) 62%);
+}
+/* The card shows whose turn it is: mint while Pío says the phrase, the
+   microphone's coral while it is the learner's. */
+.conversation:has(.mic-button.speaking) .phrase-card:not(.accepted) {
+  border-color: #c0e99f8c;
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 0 0 4px #c0e99f14,
+    0 18px 40px -22px #000d;
+}
+.conversation:has(.mic-button.listening) .phrase-card:not(.accepted) {
+  border-color: #ff9f8ea6;
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 0 0 4px #ff9f8e1a,
+    0 18px 40px -22px #000d;
+}
+.bubble.mine {
+  background: linear-gradient(160deg, #24403f 0, var(--panel-raised) 70%);
+  box-shadow: 0 10px 24px -16px #000c;
+}
+.revisit {
+  background: linear-gradient(165deg, #1b3134 0, var(--panel) 62%);
+}
+
+/* A phrase asked from memory is a card from a small deck: the cards still
+   to come show under it, and the bars above count the ones done. */
+.quiz {
+  position: relative;
+  padding: 16px 18px;
+  border-color: #ffd97859;
+  background: linear-gradient(165deg, #2c2b1d 0, var(--panel) 64%);
+}
+.quiz::before,
+.quiz::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 16px;
+  right: 16px;
+  height: 8px;
+  border: 1px solid #ffd97833;
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: #18292b;
+  pointer-events: none;
+}
+.quiz::after {
+  top: calc(100% + 8px);
+  left: 32px;
+  right: 32px;
+  height: 6px;
+  opacity: 0.6;
+}
+.quiz[data-left="0"]::before,
+.quiz[data-left="0"]::after,
+.quiz[data-left="1"]::after {
+  display: none;
+}
+.quiz .bubble-label {
+  color: var(--chick);
+}
+.quiz p {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: 1.4rem;
+}
+.quiz-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.quiz-dots i {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.quiz-dots i.done {
+  background: var(--chick);
+}
+.quiz-dots i.now {
+  background: linear-gradient(90deg, var(--chick) 50%, var(--line) 50%);
+}
+@media (min-height: 600px) {
+  /* The microphone keeps its place at the foot of the screen whether or not
+     a phrase is showing, so the thumb never has to look for it. */
+  .framed .conversation.has-phrase .dock {
+    margin-top: auto;
+  }
+}
+/* A short screen keeps the review card plain: the room goes to the
+   microphone. */
+@media (max-height: 700px) {
+  .quiz {
+    padding: 12px 16px;
+  }
+  .quiz::before,
+  .quiz::after {
+    display: none;
+  }
+  .quiz-dots {
+    margin-bottom: 6px;
+  }
+  .quiz p {
+    margin-top: 4px;
+    font-size: 1.25rem;
+  }
+  .quiz .secondary {
+    margin-top: 8px;
+  }
+}
+/* A tall phone has room to spare with a phrase on screen: Pío and the
+   phrase take a size up instead of leaving it empty. */
+@media (min-height: 600px) {
+  @container stage (min-height: 780px) {
+    .framed .conversation.has-phrase {
+      --orb: 116px;
+    }
+    .conversation.has-phrase .lead {
+      gap: 14px;
+    }
+    .conversation.has-phrase .session-copy h1 {
+      font-size: 1.8rem;
+    }
+    .conversation.has-phrase .phrase-card {
+      margin-top: 14px;
+      padding: 22px;
+    }
+    .conversation.has-phrase .phrase-card > p {
+      font-size: 1.85rem;
+    }
+    .conversation.has-phrase .mic-button {
+      width: 88px;
+      height: 88px;
+      min-height: 88px;
+    }
+    .phrase-actions {
+      padding-top: 14px;
+      border-top: 1px solid #ffffff12;
+    }
+  }
 }

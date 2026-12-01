@@ -105,6 +105,8 @@ async function checked(response: Response) {
   }
   return response;
 }
+// How long Pío listens to silence before it stops by itself.
+const patience = 20;
 const statusKey = "pio.status.v1";
 const milestoneKey = "pio.milestone.v1";
 type Lock = { release(): Promise<void> };
@@ -114,7 +116,9 @@ export function Pio() {
     [preferences, setPreferences] = useState<Preferences | null>(null),
     [status, setStatus] = useState<Status | null>(null),
     [checkingStatus, setCheckingStatus] = useState(true),
-    [statusFailed, setStatusFailed] = useState(false);
+    [statusFailed, setStatusFailed] = useState(false),
+    // The phone itself says it has no network at all.
+    [offline, setOffline] = useState(false);
   // The language everything is written in: the learner's own. While the
   // language form is open it follows the choice being made there, and before
   // any choice it follows the browser.
@@ -260,6 +264,8 @@ export function Pio() {
   // How the last recording began: how long the microphone took to open and
   // when the voice started. Numbers only, to find cut-off beginnings.
   const micStat = useRef("");
+  // Seconds of waiting before the voice that the last recording leaves out.
+  const lead = useRef(0);
   // The loudest moment of the last recording.
   const loudest = useRef(1);
   // Attempts at the phrase on turn in a review that did not come through.
@@ -307,6 +313,7 @@ export function Pio() {
       if (control.signal.aborted) return;
       setStatus(next);
       setStatusFailed(false);
+      setOffline(false);
       try {
         localStorage.setItem(statusKey, JSON.stringify(next));
       } catch {}
@@ -337,10 +344,23 @@ export function Pio() {
     } catch {}
     setLoaded(true);
     void refreshStatus(known);
-    const online = () => void refreshStatus(true);
+    const online = () => {
+      setOffline(false);
+      void refreshStatus(true);
+    };
+    // Without a network nothing said would get anywhere: stop listening and
+    // say so at once, instead of failing a turn later.
+    const dropped = () => {
+      setOffline(true);
+      if (live.current !== "idle" && live.current !== "speaking")
+        pauseRef.current();
+    };
+    if (navigator.onLine === false) setOffline(true);
     window.addEventListener("online", online);
+    window.addEventListener("offline", dropped);
     return () => {
       window.removeEventListener("online", online);
+      window.removeEventListener("offline", dropped);
       epoch.current++;
       controller.current?.abort();
       statusController.current?.abort();
@@ -1116,7 +1136,7 @@ export function Pio() {
     go("thinking");
     showLevel(0);
     try {
-      const blob = await capture.finish();
+      const blob = await capture.finish(lead.current);
       if (token !== epoch.current) return;
       if (blob.size < 6444) {
         pause();
@@ -1259,13 +1279,20 @@ export function Pio() {
       lastChunk = performance.now(),
       chunks = 0,
       onset = -1,
-      peak = 0;
+      peak = 0,
+      // Where the stretch of sound now being heard began, and where the
+      // learner's voice did.
+      runStart = 0,
+      spoke = -1;
     const asked = performance.now();
     micStat.current = "";
     manualStop.current = () => {
       if (!stopping) {
         stopping = true;
         loudest.current = peak;
+        // A second of room is kept before the voice.
+        lead.current = Math.max(0, spoke - 1);
+        if (lead.current) micStat.current += `;cut=${lead.current.toFixed(1)}`;
         // The loudest moment, to tell a dead microphone from a quiet room.
         micStat.current += `;peak=${peak.toFixed(3)}`;
         void finish(token, heard || blip);
@@ -1324,18 +1351,28 @@ export function Pio() {
         // clearly louder than the room is enough to know something was said.
         const loud = rms > Math.max(0.02, floor * 5);
         if (time > 0.25 && (smooth > Math.max(0.01, floor * 3) || loud)) {
+          if (!run) runStart = time - step;
           run += step;
           lastVoice = time;
-          if (loud) blip = true;
+          if (loud) {
+            if (!blip && !heard) spoke = runStart;
+            blip = true;
+          }
           // A click or a cough is not speech: it must last.
-          if (run >= 0.15) heard = true;
+          if (run >= 0.15 && !heard) {
+            heard = true;
+            spoke = runStart;
+          }
         } else if (time - lastVoice > 0.35) run = 0;
         const quiet = time - lastVoice;
         // A learner repeating a new phrase hesitates more than someone
         // speaking their own language, so they get a longer pause.
+        // Someone thinking about what to say, or reading the phrase first,
+        // takes a while to start: Pío waits a good twenty seconds before it
+        // stops listening by itself. The length limit counts from the voice.
         if (
-          time >= 24.5 ||
-          (!heard && time >= 8 && quiet > 0.6) ||
+          time - Math.max(0, spoke - 1) >= 24.5 ||
+          (!heard && time >= patience && quiet > 0.6) ||
           // One short word and then silence: that was the whole turn.
           (!heard && blip && quiet > 1.3) ||
           // The live recognizer follows the sentence: once it takes it as
@@ -1405,7 +1442,12 @@ export function Pio() {
     void play(item.text, epoch.current, true);
   }
   const connection = preferences
-    ? connectionState(status, preferences.target, checkingStatus, statusFailed)
+    ? connectionState(
+        status,
+        preferences.target,
+        checkingStatus && !offline,
+        statusFailed || offline,
+      )
     : "checking";
   const ready = !!preferences && connection === "ready";
   const active = phase !== "idle";
@@ -1421,12 +1463,21 @@ export function Pio() {
         (e) => e.text !== result?.reference?.text,
       )
     : undefined;
-  const mood = mascotMood(phase, connection, result?.outcome, paused && !issue);
+  // The last turn or voice did not get through the network.
+  const lost =
+    !!issue && [t.errors.TypeError, t.errors.TimeoutError].includes(issue);
+  const mood = mascotMood(
+    phase,
+    connection,
+    result?.outcome,
+    paused && !issue,
+    lost,
+  );
   const { title, description } =
     connection !== "ready" && !active
       ? t.connection[connection]
       : issue && !active
-        ? { title: t.stumble, description: issue }
+        ? { title: lost ? t.dropped : t.stumble, description: issue }
         : milestone && result?.outcome === "accepted" && !active && !paused
           ? t.milestone
           : sessionCopy(
@@ -1646,7 +1697,23 @@ export function Pio() {
               </div>
             )}
             {asking && (
-              <div className="quiz">
+              <div className="quiz" data-left={quiz.total - quiz.at}>
+                {quiz.total > 1 && (
+                  <span className="quiz-dots" aria-hidden="true">
+                    {Array.from({ length: quiz.total }, (_, i) => (
+                      <i
+                        key={i}
+                        className={
+                          i + 1 < quiz.at
+                            ? "done"
+                            : i + 1 === quiz.at
+                              ? "now"
+                              : ""
+                        }
+                      />
+                    ))}
+                  </span>
+                )}
                 <span className="bubble-label">
                   {t.recall.label(quiz.at, quiz.total)}
                 </span>
@@ -1689,8 +1756,10 @@ export function Pio() {
               !active &&
               !issue &&
               !asking &&
-              // A review waiting takes its place: one thing at a time.
+              // A review waiting takes its place: one thing at a time. So
+              // does a phrase on screen, which needs the room.
               !offer &&
+              !result?.text &&
               (today > 0 || hard.length > 0) && (
                 <div className="recap">
                   <h2>{t.recap.title}</h2>
@@ -1716,7 +1785,7 @@ export function Pio() {
               !active &&
               !issue &&
               !asking &&
-              (!result || paused) &&
+              !result?.text &&
               (offer ? (
                 <div className="revisit">
                   <p>{t.recall.due(due.length)}</p>

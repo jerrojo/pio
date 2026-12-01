@@ -133,6 +133,13 @@ export function Mascot({ mood = "idle" }: { mood?: Mood | "still" }) {
         <i />
         <i />
       </span>
+      {/* The signal Pío looks for when the connection drops. */}
+      <svg className="m-fx m-signal" viewBox="0 0 48 40" fill="none">
+        <path d="M4 15a29 29 0 0 1 40 0" />
+        <path d="M11 22.5a19 19 0 0 1 26 0" />
+        <path d="M18 30a9 9 0 0 1 12 0" />
+        <circle cx="24" cy="36" r="2.6" />
+      </svg>
     </div>
   );
 }

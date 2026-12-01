@@ -2633,7 +2633,7 @@ select:hover {
    the thing in the learner's hands rather than a box on a page. */
 body {
   background:
-    radial-gradient(720px 420px at 50% -80px, #1c3a37 0, transparent 70%),
+    radial-gradient(720px 420px at 50% -80px, var(--glow) 0, transparent 70%),
     radial-gradient(
       620px 320px at 50% calc(100% + 90px),
       #17332d 0,
@@ -2782,15 +2782,9 @@ body {
     .conversation.has-phrase .lead {
       gap: 14px;
     }
-    .conversation.has-phrase .session-copy h1 {
-      font-size: 1.8rem;
-    }
     .conversation.has-phrase .phrase-card {
       margin-top: 14px;
       padding: 22px;
-    }
-    .conversation.has-phrase .phrase-card > p {
-      font-size: 1.85rem;
     }
     .conversation.has-phrase .mic-button {
       width: 88px;
@@ -2801,5 +2795,694 @@ body {
       padding-top: 14px;
       border-top: 1px solid #ffffff12;
     }
+  }
+}
+
+/* ==== A pass over everything ============================================
+   Layout and hierarchy. */
+
+/* The phrase is the loudest thing on screen; what Pío says about it is a
+   stage direction. The card's small corner points up at Pío, who says it. */
+.phrase-card {
+  border-radius: 8px 26px 26px 26px;
+}
+.conversation.has-phrase .session-copy h1 {
+  font-size: clamp(1.15rem, 4.8vw, 1.35rem);
+}
+.conversation.has-phrase .session-copy p {
+  font-size: 0.95rem;
+}
+@media (max-width: 650px) {
+  .phrase-card > p {
+    font-size: clamp(1.375rem, 6.6vw, 1.75rem);
+  }
+}
+.phrase-card.accepted {
+  border-color: #c0e99fb3;
+}
+.phrase-card.accepted .phrase-top .score {
+  padding: 4px 12px;
+  background: #c0e99f24;
+  color: var(--mint);
+  font-size: 1.2rem;
+}
+.phrase-card.accepted .phrase-top .score small {
+  color: inherit;
+  opacity: 0.8;
+}
+/* The only way to the languages reads as a control. */
+.language-pill {
+  border-color: var(--control);
+}
+/* The offer to review never squeezes its words into a sliver: the button
+   drops under them when there is no room beside. It wears the review's
+   yellow, so the deck that follows is no surprise. */
+.revisit {
+  flex-wrap: wrap;
+}
+.revisit p {
+  flex: 1 1 9rem;
+  overflow-wrap: break-word;
+}
+.revisit button {
+  flex: 1 0 auto;
+}
+.revisit.due {
+  border-color: #ffd97859;
+  background: linear-gradient(165deg, #2c2b1d 0, var(--panel) 64%);
+}
+.revisit.due p {
+  color: var(--ink);
+  font-weight: 700;
+}
+.revisit.due .secondary {
+  border-color: var(--chick);
+  color: var(--chick);
+}
+.quiz-dots i {
+  position: relative;
+  overflow: hidden;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--control);
+  transition: background-color 0.3s;
+}
+.quiz-dots i.now {
+  background: var(--control);
+}
+.quiz-dots i.now::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chick);
+  transform-origin: 0 50%;
+  transform: scaleX(0.5);
+  animation: fill 0.5s ease-out 0.2s backwards;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* What was asked stays in sight once the phrase is shown. */
+.quiz-strip {
+  align-self: stretch;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid #ffd97859;
+  border-radius: 14px;
+  background: #2c2b1d;
+  text-align: left;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  animation: rise 0.3s var(--spring);
+}
+.quiz-strip span {
+  display: block;
+  color: var(--chick);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.quiz-strip q {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  quotes: none;
+}
+.conversation:has(.quiz-strip) .phrase-card:not(.accepted) {
+  border-color: #ffd97859;
+}
+/* The end of a review: the bars filled, and what came back. */
+.recap.closed {
+  text-align: center;
+  border-color: #ffd97859;
+  background: linear-gradient(165deg, #2c2b1d 0, var(--panel) 64%);
+}
+.recap.closed h2 {
+  font-size: 1.25rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--chick);
+}
+.recap.closed p {
+  color: var(--ink);
+  font-weight: 400;
+}
+/* Something went wrong: a warm light and a small mark on Pío, so it does
+   not look like the start screen. */
+.conversation.has-issue .pio-orb .pio-halo {
+  background: radial-gradient(
+    circle,
+    #f2c38e3d 0,
+    #f2c38e14 46%,
+    transparent 70%
+  );
+}
+.conversation.has-issue .pio-orb::after {
+  content: "!";
+  position: absolute;
+  right: 8%;
+  top: 2%;
+  width: 26%;
+  max-width: 34px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #3a2a14;
+  font: 800 1rem/1 var(--display);
+  box-shadow: 0 0 0 3px var(--bg);
+  animation: pose-a 0.45s var(--spring);
+}
+/* With no microphone to tap, the one thing to do is the main button, at the
+   foot of the screen like every other main action. */
+.conversation:not(:has(.dock)) .connection-action > .secondary {
+  min-width: min(100%, 280px);
+  min-height: 56px;
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: transparent;
+}
+.conversation:not(:has(.dock))
+  .connection-action
+  > .secondary[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+@media (min-height: 600px) {
+  /* The phrase card is a flashcard: it takes the room between what was said
+     and the microphone, the phrase in the middle and its controls on the
+     bottom edge. A long phrase scrolls inside, and the controls stay. */
+  .framed .conversation.has-phrase .phrase-card {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    max-height: 30rem;
+    overflow: hidden;
+  }
+  .framed .conversation.has-phrase .phrase-card > * {
+    flex: none;
+  }
+  .framed .conversation.has-phrase .phrase-card > p:not(.gloss) {
+    flex: 0 1 auto;
+    min-height: 2.7em;
+    margin-top: auto;
+    margin-inline: -6px;
+    padding: 4px 6px 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .framed .conversation.has-phrase .phrase-card > .phrase-actions {
+    margin-top: auto;
+  }
+  .framed .conversation.has-phrase .dock {
+    background: none;
+  }
+  .framed .conversation.has-phrase .bubble.mine {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 6px 12px;
+    background: #ffffff0a;
+    box-shadow: none;
+    border-radius: 14px 14px 4px 14px;
+  }
+  .framed .conversation.has-phrase .bubble.mine .bubble-label {
+    flex: none;
+    font-size: 0.8rem;
+  }
+  .framed .conversation.has-phrase .bubble.mine p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .framed .conversation.has-phrase .celebrate {
+    left: 50%;
+    top: calc(var(--orb) + 20px);
+  }
+  .framed
+    .conversation:not(:has(.dock))
+    .connection-action:not(:has(.access-form)) {
+    width: 100%;
+    margin-top: auto;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  /* Rules for a short stage that the framed layout was outranking. */
+  @container stage (max-height: 640px) {
+    .framed .conversation.has-phrase {
+      --orb: 64px;
+    }
+    .framed .conversation.has-phrase .dock {
+      padding-top: 8px;
+    }
+    .framed .conversation.has-phrase .dock-label {
+      margin-top: 8px;
+    }
+  }
+  @container stage (min-height: 780px) {
+    .conversation.has-phrase .session-copy h1 {
+      font-size: 1.5rem;
+    }
+    .conversation.has-phrase .session-copy p {
+      font-size: 1rem;
+    }
+    .conversation.has-phrase .phrase-card > p {
+      font-size: 2rem;
+    }
+  }
+}
+/* A long phrase keeps the calmer size wherever it shows. */
+.conversation.has-phrase .phrase-card.long > p,
+.phrase-card.long > p {
+  font-size: 1.375rem;
+}
+
+/* Screens under 600px tall scroll, and nothing may sit on the phrase: the
+   microphone and its two actions share one row under the card, and
+   everything around a review or the first choice of languages is compact,
+   so the next step is on screen. */
+@media (max-height: 599px) {
+  .conversation.has-phrase .dock {
+    position: static;
+    background: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    gap: 0 8px;
+    margin-top: 8px;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  .conversation.has-phrase .mic-button {
+    grid-column: 2;
+    grid-row: 1;
+    width: 64px;
+    height: 64px;
+    min-height: 64px;
+  }
+  .conversation.has-phrase .dock-label {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 6px;
+  }
+  .conversation.has-phrase .dock-actions {
+    display: contents;
+  }
+  .conversation.has-phrase .dock-actions .text-button {
+    grid-row: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .conversation.has-phrase .dock-actions .before {
+    grid-column: 1;
+  }
+  .conversation.has-phrase .dock-actions .after {
+    grid-column: 3;
+  }
+  .conversation:not(.has-phrase) .dock {
+    min-height: 0;
+    padding-top: 8px;
+  }
+  .conversation:has(.quiz, .revisit, .recap) .lead {
+    flex-direction: row;
+    gap: 12px;
+  }
+  .conversation:has(.quiz, .revisit, .recap) .lead .pio-orb {
+    --size: 64px;
+    flex: none;
+    margin: 0;
+  }
+  .conversation:has(.quiz, .revisit, .recap) .session-copy {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  .conversation:has(.quiz, .revisit, .recap) .session-copy h1 {
+    font-size: 1.3rem;
+  }
+  .conversation:has(.quiz, .revisit, .recap) .session-copy p {
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+  .conversation:has(.quiz) .help-details,
+  .conversation:has(.quiz, .revisit, .recap) .dock-hint {
+    display: none;
+  }
+  .welcome {
+    margin: 0 auto 16px;
+  }
+  .welcome .pio-orb {
+    --size: 72px;
+  }
+  .welcome .steps {
+    display: none;
+  }
+  .welcome .intro {
+    margin-top: 2px;
+    font-size: 0.95rem;
+  }
+  .welcome .setup-card {
+    margin-top: 12px;
+    padding: 14px 16px;
+  }
+  .welcome .setup-card h2 {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+  }
+  .welcome .pair-arrow {
+    height: 10px;
+    padding: 0;
+    visibility: hidden;
+  }
+  .welcome select {
+    min-height: 46px;
+  }
+  .welcome .primary {
+    margin-top: 12px;
+    min-height: 48px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .conversation:not(.has-phrase) .lead {
+    flex-direction: row;
+    justify-content: center;
+    gap: 16px;
+    text-align: left;
+  }
+  .conversation:not(.has-phrase) .lead .pio-orb {
+    --size: 96px;
+    flex: none;
+    margin: 0;
+  }
+  .dock-hint {
+    display: none;
+  }
+}
+
+/* ==== Motion. */
+
+/* A phrase said well bursts from the middle of the screen and falls; the
+   check draws itself and the score lands on the card, where the eye is. A
+   milestone and a phrase said from memory get a bigger burst. */
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.08), calc(var(--dy) + 56px))
+      rotate(calc(var(--rot) * 1.4)) scale(0.9);
+  }
+}
+.celebrate i {
+  animation-duration: 1.25s;
+  animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+.celebrate.big i {
+  width: 12px;
+  height: 16px;
+  animation-iteration-count: 2;
+}
+.phrase-card.accepted .phrase-badge {
+  animation: badge 0.5s var(--spring) 0.12s backwards;
+}
+.phrase-card.accepted .phrase-badge path {
+  stroke-dasharray: 30;
+  animation: draw 0.28s ease-out 0.38s backwards;
+}
+.phrase-card.accepted .score {
+  animation: badge 0.45s var(--spring) 0.55s backwards;
+}
+@keyframes badge {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+
+/* Pío's halo changes colour smoothly instead of snapping. */
+@property --halo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #5fa8ee;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .pio-orb .pio-halo,
+  .pio-orb.listening .pio-halo,
+  .pio-orb.happy .pio-halo,
+  .pio-orb.lost .pio-halo {
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--halo) 26%, transparent) 0,
+      color-mix(in srgb, var(--halo) 9%, transparent) 46%,
+      transparent 70%
+    );
+    transition:
+      transform 0.12s linear,
+      --halo 0.45s ease;
+  }
+  .pio-orb.listening {
+    --halo: #ff9f8e;
+  }
+  .pio-orb.happy {
+    --halo: #ffd978;
+  }
+  .pio-orb.lost,
+  .conversation.has-issue .pio-orb {
+    --halo: #f2c38e;
+  }
+}
+
+/* The microphone itself holds still while it listens: only its ring follows
+   the voice. At rest the ring breathes slowly, and with a phrase on screen
+   it stops after two breaths so nothing pulses beside what is being read. */
+.mic-button.listening {
+  transform: none;
+}
+.mic-button.listening:active {
+  transform: scale(0.96);
+}
+.mic-button.listening .mic-ring {
+  inset: -6px;
+  opacity: calc(0.35 + var(--level, 0) * 0.65);
+  transform: scale(calc(1 + var(--level, 0) * 0.22));
+  transition:
+    transform 0.1s linear,
+    opacity 0.1s linear;
+  animation: none;
+}
+@keyframes pulse-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+.mic-button.idle .mic-ring {
+  animation: pulse-ring 3.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+.conversation.has-phrase .mic-button.idle .mic-ring {
+  animation-iteration-count: 2;
+}
+.mic-button > svg {
+  animation: icon-in 0.22s var(--spring) backwards;
+}
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-40deg);
+  }
+}
+
+/* When a phrase arrives Pío settles into its corner in one move, instead of
+   the whole column being laid out again for every frame of a resize. */
+.pio-orb {
+  transition: none;
+}
+.conversation.has-phrase .lead {
+  animation: settle 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 44px 50%;
+}
+.conversation:not(.has-phrase) .lead .pio-orb {
+  animation: grow 0.4s var(--spring);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+/* One shadow under the figure instead of one under each of its poses. */
+.m-frame {
+  filter: none;
+}
+.m-figure {
+  filter: drop-shadow(0 10px 18px #0006);
+}
+/* Speaking with uneven syllables, not a metronome; and asking for the
+   microphone is a tilt of the head, not the look of already listening. */
+@keyframes talk {
+  0%,
+  9%,
+  21%,
+  27%,
+  44%,
+  58%,
+  63%,
+  80%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  14%,
+  24%,
+  33%,
+  50%,
+  60%,
+  70%,
+  88% {
+    opacity: 1;
+  }
+}
+.mood-speaking .f-speaking {
+  animation: talk 2.3s step-end infinite;
+}
+.mood-speaking .m-figure {
+  animation: chat 1.7s ease-in-out infinite;
+}
+.mood-curious .m-figure {
+  animation: tilt 1.6s ease-in-out infinite;
+}
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(5deg) translateY(-1.5%);
+  }
+  60% {
+    transform: rotate(-2deg);
+  }
+}
+/* Each card of a review is dealt. */
+.quiz {
+  animation: deal 0.38s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards;
+  transform-origin: 50% 100%;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+/* A long phrase is all there before the voice starts. */
+.phrase-card .word {
+  animation-delay: calc(min(var(--i, 0), 12) * 45ms + 80ms);
+}
+/* With motion reduced, waiting still shows as a slow change of light
+   rather than a frozen spinner. */
+@media (prefers-reduced-motion: reduce) {
+  .mic-button:is(.thinking, .waking, .preparing-voice) .mic-ring {
+    border-color: var(--mint);
+    animation: soft 1.6s ease-in-out infinite !important;
+  }
+  .m-dots i {
+    animation: soft 1.6s ease-in-out infinite !important;
+  }
+  .m-dots i:nth-child(2) {
+    animation-delay: 0.25s !important;
+  }
+  .m-dots i:nth-child(3) {
+    animation-delay: 0.5s !important;
+  }
+  .m-zzz i:not(:last-child),
+  .m-waves i:not(:nth-child(2)) {
+    display: none;
+  }
+  .mic-button.listening .mic-ring {
+    transform: none;
+  }
+}
+@keyframes soft {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* On the shortest phones a phrase and the microphone still share the screen:
+   Pío, what was said and the card each take a size down. */
+@media (max-height: 599px) {
+  .conversation.has-phrase .lead .pio-orb {
+    --size: 60px;
+  }
+  .conversation.has-phrase .bubble.mine {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 6px 12px;
+    background: #ffffff0a;
+    box-shadow: none;
+    border-radius: 14px 14px 4px 14px;
+  }
+  .conversation.has-phrase .bubble.mine .bubble-label {
+    flex: none;
+    font-size: 0.8rem;
+  }
+  .conversation.has-phrase .bubble.mine p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .conversation.has-phrase .phrase-card {
+    margin-top: 8px;
+    padding: 12px 14px;
+  }
+  .conversation.has-phrase .phrase-card > p {
+    margin: 4px 0 8px;
+    font-size: 1.25rem;
+  }
+  .conversation.has-phrase .phrase-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .conversation.has-phrase .listen {
+    min-height: 44px;
   }
 }

@@ -191,14 +191,26 @@ export function Pio() {
       prompt: string;
       at: number;
       total: number;
+      // A phrase missed earlier in this review, on its second go.
+      again: boolean;
+      // Cards still to come after this one.
+      left: number;
     } | null>(null),
+    // The question of the review on turn, kept in sight while its phrase is
+    // shown and practised.
+    [round, setRound] = useState<{
+      prompt: string;
+      label: string;
+    } | null>(null),
+    // A review just finished: how many came back at the first go.
+    [closed, setClosed] = useState<{ won: number; total: number } | null>(null),
     // The phrase just said well came from memory.
     [remembered, setRemembered] = useState(false),
     [slow, setSlow] = useState(false),
     [settingsRevision, setSettingsRevision] = useState(0),
-    [recovery, setRecovery] = useState<"record" | "submit" | "play" | null>(
-      null,
-    );
+    [recovery, setRecovery] = useState<
+      "record" | "submit" | "play" | "languages" | null
+    >(null);
   const reference = useRef<Reference | null>(null),
     loose = useRef(false),
     history = useRef<Turn["history"]>([]),
@@ -219,6 +231,10 @@ export function Pio() {
     queue: Recall[];
     at: number;
     again: Set<string>;
+    // How many phrases the review set out with, and how many came back at
+    // the first go: a miss never moves the finish line.
+    total: number;
+    won: number;
   } | null>(null);
   const quizzed = useRef<Recall | null>(null);
   const recallList = useRef<Recall[]>([]);
@@ -464,6 +480,8 @@ export function Pio() {
     drill.current = null;
     recall.current = quizzed.current = null;
     setQuiz(null);
+    setRound(null);
+    setClosed(null);
     setRemembered(false);
     hints.current.clear();
     setStep(null);
@@ -710,6 +728,7 @@ export function Pio() {
     if (!preferences) return;
     saveRecall(gradeRecall(recallList.current, item.text, preferences, right));
     const r = recall.current;
+    if (right && r && !r.again.has(item.text)) r.won++;
     if (!right && r && !r.again.has(item.text)) {
       r.again.add(item.text);
       r.queue.push(item);
@@ -739,13 +758,35 @@ export function Pio() {
     loose.current = false;
     proofs.current.set(item.text, item.proof);
     quizzed.current = item;
-    setQuiz({ prompt: item.prompt, at: r.at + 1, total: r.queue.length });
+    const again = r.at >= r.total,
+      at = Math.min(r.at + 1, r.total);
+    setQuiz({
+      prompt: item.prompt,
+      at,
+      total: r.total,
+      again,
+      left: r.queue.length - r.at - 1,
+    });
+    setRound({
+      prompt: item.prompt,
+      label: again
+        ? say.current.recall.again
+        : say.current.recall.label(at, r.total),
+    });
+    setClosed(null);
     return true;
   }
   // A few at a time: a review is a pause between phrases, not a lesson.
   function beginReview(due: Recall[]) {
     fresh.current = 0;
-    recall.current = { queue: due.slice(0, 5), at: 0, again: new Set() };
+    const queue = due.slice(0, 5);
+    recall.current = {
+      queue,
+      at: 0,
+      again: new Set(),
+      total: queue.length,
+      won: 0,
+    };
     return ask();
   }
   // After a phrase said well: the next one to ask, when a review is going on
@@ -755,6 +796,9 @@ export function Pio() {
     if (r) {
       r.at++;
       if (ask()) return true;
+      // The review is over: say so, with what came back.
+      setClosed({ won: r.won, total: r.total });
+      setRound(null);
       recall.current = null;
       return false;
     }
@@ -813,6 +857,7 @@ export function Pio() {
       // learner wants now. The review ends unmarked and waits for another day.
       recall.current = null;
       resting.current = true;
+      setRound(null);
     } else if (item && verdict) settle(item, verdict === "right");
     else if (reply.outcome === "accepted" && reply.reference) {
       const text = reply.reference.text;
@@ -1114,11 +1159,17 @@ export function Pio() {
       setIssue(message(error, say.current));
       if (code === "access-required") void refreshStatus(true);
       setRecovery(
-        code === "too-many-requests" || code === "access-required"
+        // Trying again cannot help these: waiting, a code, or another
+        // language can.
+        ["too-many-requests", "access-required", "provider-quota"].includes(
+          code,
+        )
           ? null
-          : speakAgain.includes(code)
-            ? "record"
-            : "submit",
+          : code === "not-configured"
+            ? "languages"
+            : speakAgain.includes(code)
+              ? "record"
+              : "submit",
       );
     }
   }
@@ -1524,9 +1575,11 @@ export function Pio() {
           ? t.announce.accepted(today)
           : result?.outcome === "practice" && phase !== "listening"
             ? `${t.announce.almost} ${result.focus.length ? t.announce.practise(result.focus.join(", ")) : ""}`
-            : paused
-              ? t.announce.paused
-              : "";
+            : closed && !result
+              ? `${t.recall.closed.title} ${t.recall.closed.summary(closed.won, closed.total)}`
+              : paused
+                ? t.announce.paused
+                : "";
   function retry() {
     unlockVoice();
     if (recovery === "submit" && retained.current) {
@@ -1629,7 +1682,7 @@ export function Pio() {
           </section>
         ) : (
           <section
-            className={`conversation ${result?.text ? "has-phrase" : ""}`}
+            className={`conversation ${result?.text ? "has-phrase" : ""} ${issue && !active && !lost && connection === "ready" ? "has-issue" : ""}`}
             aria-labelledby="session-title"
           >
             {/* Pío and what it says: stacked while waiting, side by side
@@ -1648,7 +1701,16 @@ export function Pio() {
               </div>
               <div className="session-copy">
                 {/* Keyed so each new line arrives with its own soft entrance. */}
-                <h1 id="session-title" key={title}>
+                <h1
+                  id="session-title"
+                  key={title}
+                  // A word being practised is read in its own language.
+                  lang={
+                    step && title === t.quote(step.word)
+                      ? preferences.target
+                      : undefined
+                  }
+                >
                   {title}
                 </h1>
                 <p key={description}>{description}</p>
@@ -1663,7 +1725,11 @@ export function Pio() {
               {announce}
             </p>
             {result?.outcome === "accepted" && !active && !paused && (
-              <div key={result.id} className="celebrate" aria-hidden="true">
+              <div
+                key={result.id}
+                className={`celebrate ${milestone || remembered ? "big" : ""}`}
+                aria-hidden="true"
+              >
                 {Array.from({ length: 14 }, (_, i) => (
                   <i key={i} />
                 ))}
@@ -1682,7 +1748,14 @@ export function Pio() {
                   {t.tryWith} <q>{t.examples[new Date().getDay()]}</q>
                 </p>
               )}
-            {result?.heard && (
+            {closed && !result && closed.won === closed.total && (
+              <div className="celebrate big" aria-hidden="true">
+                {Array.from({ length: 14 }, (_, i) => (
+                  <i key={i} />
+                ))}
+              </div>
+            )}
+            {result?.heard && !round && (
               <div className="bubble mine">
                 <span className="bubble-label">{t.youSaid}</span>
                 <p
@@ -1697,14 +1770,18 @@ export function Pio() {
               </div>
             )}
             {asking && (
-              <div className="quiz" data-left={quiz.total - quiz.at}>
+              <div
+                key={`${quiz.at}${quiz.again}`}
+                className="quiz"
+                data-left={quiz.left}
+              >
                 {quiz.total > 1 && (
                   <span className="quiz-dots" aria-hidden="true">
                     {Array.from({ length: quiz.total }, (_, i) => (
                       <i
                         key={i}
                         className={
-                          i + 1 < quiz.at
+                          quiz.again || i + 1 < quiz.at
                             ? "done"
                             : i + 1 === quiz.at
                               ? "now"
@@ -1715,7 +1792,9 @@ export function Pio() {
                   </span>
                 )}
                 <span className="bubble-label">
-                  {t.recall.label(quiz.at, quiz.total)}
+                  {quiz.again
+                    ? t.recall.again
+                    : t.recall.label(quiz.at, quiz.total)}
                 </span>
                 <p lang={preferences.native}>{quiz.prompt}</p>
                 {/* The way out sits with the question, where the eye is: not
@@ -1726,6 +1805,23 @@ export function Pio() {
                     {t.recall.forgot}
                   </button>
                 )}
+              </div>
+            )}
+            {round && result?.text && (
+              <p className="quiz-strip">
+                <span>{round.label}</span>
+                <q lang={preferences.native}>{round.prompt}</q>
+              </p>
+            )}
+            {closed && !result && !asking && !paused && !issue && (
+              <div className="recap closed">
+                <span className="quiz-dots" aria-hidden="true">
+                  {Array.from({ length: closed.total }, (_, i) => (
+                    <i key={i} className={i < closed.won ? "done" : ""} />
+                  ))}
+                </span>
+                <h2>{t.recall.closed.title}</h2>
+                <p>{t.recall.closed.summary(closed.won, closed.total)}</p>
               </div>
             )}
             {result?.text && (
@@ -1787,7 +1883,7 @@ export function Pio() {
               !asking &&
               !result?.text &&
               (offer ? (
-                <div className="revisit">
+                <div className="revisit due">
                   <p>{t.recall.due(due.length)}</p>
                   <button
                     className="secondary"
@@ -1812,12 +1908,20 @@ export function Pio() {
                   </button>
                 </div>
               ) : null)}
-            {issue && recovery && ready && !active && (
-              <div className="connection-action" role="alert">
-                <button className="secondary" onClick={retry}>
-                  <Icon name="refresh" size={18} />
-                  {recovery === "play" ? t.listenAgain : t.retry}
-                </button>
+            {/* Only when it does something the microphone does not: saying it
+                again is the microphone's own job. */}
+            {issue && recovery && recovery !== "record" && ready && !active && (
+              <div className="connection-action">
+                {recovery === "languages" ? (
+                  <button className="secondary" onClick={openSettings}>
+                    {t.changeLanguage}
+                  </button>
+                ) : (
+                  <button className="secondary" onClick={retry}>
+                    <Icon name="refresh" size={18} />
+                    {recovery === "play" ? t.listenAgain : t.retry}
+                  </button>
+                )}
               </div>
             )}
             {connection !== "ready" &&
@@ -1867,6 +1971,7 @@ export function Pio() {
                 >
                   <span className="mic-ring" />
                   <Icon
+                    key={phase === "thinking" ? "close" : "mic"}
                     name={phase === "thinking" ? "close" : "mic"}
                     size={34}
                   />
@@ -1874,7 +1979,7 @@ export function Pio() {
                 <p className="dock-label" aria-hidden="true">
                   {microphoneLabel(phase, t)}
                 </p>
-                {!result && !active && !paused && !quiz && (
+                {!result && !active && !paused && !quiz && !offer && (
                   <p className="dock-hint">{t.hint}</p>
                 )}
                 <div className="dock-actions">

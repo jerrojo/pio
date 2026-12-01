@@ -18,7 +18,7 @@ const es = {
     "provider-busy":
       "Estoy un poco saturado. Dame unos segundos y vuelve a intentar.",
     "provider-quota":
-      "Se me acabaron los créditos de voz. Hay que recargarlos en ElevenLabs para seguir.",
+      "Me quedé sin voz por ahora. Vuelve más tarde y seguimos.",
     "provider-timeout": "Me tardé demasiado. ¿Lo intentamos otra vez?",
     "assessment-incomplete":
       "No alcancé a oír toda la frase. Dila otra vez, completa.",
@@ -34,9 +34,8 @@ const es = {
       "Parece que el internet está lento. Revisa tu conexión y lo intentamos de nuevo.",
   } as Record<string, string>,
   failed: "Algo me falló. ¿Lo intentamos otra vez?",
-  voiceFailed: "No pude reproducir la voz. Toca para intentarlo otra vez.",
-  soundBlocked:
-    "Tu navegador tiene el sonido bloqueado. Toca para oír la frase.",
+  voiceFailed: "No pude reproducir la voz. Toca «Volver a escuchar».",
+  soundBlocked: "Tu navegador bloqueó el sonido. Toca «Volver a escuchar».",
   saveFailed: "No pude guardar tus idiomas para la próxima visita.",
   stumble: "Tuvimos un tropiezo",
   dropped: "Se cortó la conexión",
@@ -125,8 +124,7 @@ const es = {
   },
   milestone: {
     title: "¡3 frases bien dichas!",
-    description:
-      "Ya lo estás hablando. Toca el micrófono cuando quieras seguir.",
+    description: "Ya lo estás hablando. Toca el micrófono para seguir.",
   },
   mic: {
     speak: "Hablar",
@@ -200,13 +198,25 @@ const es = {
       description: "Te acordaste. Así es como se te queda.",
     },
     due: (n: number) =>
-      n === 1
-        ? "1 frase para repasar de memoria"
-        : `${n} frases para repasar de memoria`,
+      n === 1 ? "1 frase de memoria" : `${n} frases de memoria`,
     start: "Repasar",
     forgot: "No me acuerdo, muéstramela",
     later: "Esa la repasamos mañana.",
     leave: "Salir",
+    again: "Segundo intento",
+    closed: {
+      title: "¡Repaso listo!",
+      summary: (won: number, total: number) =>
+        total === 1
+          ? won
+            ? "Te acordaste."
+            : "Hoy no salió. Vuelve pronto."
+          : won === total
+            ? `Te acordaste de las ${total}.`
+            : won
+              ? `Te acordaste de ${won} de ${total}. El resto vuelve pronto.`
+              : "Hoy no salieron. Vuelven pronto.",
+    },
   },
   help: {
     summary: "Ayuda y privacidad",
@@ -248,6 +258,7 @@ const es = {
     pick: "Selecciona un idioma",
     different: "Elige un idioma distinto al tuyo para practicar.",
     save: "Guardar y continuar",
+    start: "Empezar a hablar",
   },
 };
 export type Copy = typeof es;
@@ -266,7 +277,7 @@ const en: Copy = {
     "not-configured": "I don't speak that language yet. Pick another for now.",
     "provider-busy": "I'm a bit swamped. Give me a few seconds and try again.",
     "provider-quota":
-      "I ran out of voice credits. They need to be topped up in ElevenLabs to continue.",
+      "I'm out of voice for now. Come back later and we'll keep going.",
     "provider-timeout": "I took too long. Shall we try again?",
     "assessment-incomplete":
       "I didn't catch the whole phrase. Say it again, all of it.",
@@ -283,8 +294,8 @@ const en: Copy = {
       "It looks like the internet is slow. Check your connection and we'll try again.",
   },
   failed: "Something went wrong on my side. Shall we try again?",
-  voiceFailed: "I couldn't play the voice. Tap to try again.",
-  soundBlocked: "Your browser has sound blocked. Tap to hear the phrase.",
+  voiceFailed: "I couldn't play the voice. Tap “Listen again”.",
+  soundBlocked: "Your browser blocked the sound. Tap “Listen again”.",
   saveFailed: "I couldn't save your languages for your next visit.",
   stumble: "We hit a bump",
   dropped: "The connection dropped",
@@ -300,7 +311,7 @@ const en: Copy = {
     },
     access: {
       title: "Hi! I need your code",
-      description: "Enter it to start practising.",
+      description: "Enter it to start practicing.",
     },
     unconfigured: {
       title: "I don't speak that language yet",
@@ -373,8 +384,7 @@ const en: Copy = {
   },
   milestone: {
     title: "3 phrases, well said!",
-    description:
-      "You're really speaking it. Tap the microphone whenever you want to go on.",
+    description: "You're really speaking it. Tap the microphone to keep going.",
   },
   mic: {
     speak: "Speak",
@@ -397,7 +407,7 @@ const en: Copy = {
     accepted: (n) =>
       `Well said. That's ${n} ${n === 1 ? "phrase" : "phrases"} today.`,
     almost: "Almost.",
-    practise: (words) => `Practise: ${words}.`,
+    practise: (words) => `Practice: ${words}.`,
     paused: "pío is paused.",
   },
   loading: "Getting pío ready…",
@@ -446,14 +456,25 @@ const en: Copy = {
       title: "From memory!",
       description: "You remembered. That is how it sticks.",
     },
-    due: (n) =>
-      n === 1
-        ? "1 phrase to review from memory"
-        : `${n} phrases to review from memory`,
+    due: (n) => (n === 1 ? "1 phrase from memory" : `${n} phrases from memory`),
     start: "Review",
     forgot: "I don't remember, show me",
     later: "We'll come back to that one tomorrow.",
     leave: "Leave",
+    again: "Second try",
+    closed: {
+      title: "Review done!",
+      summary: (won, total) =>
+        total === 1
+          ? won
+            ? "You remembered it."
+            : "It didn't come out today. It'll come back soon."
+          : won === total
+            ? `You remembered all ${total}.`
+            : won
+              ? `You remembered ${won} of ${total}. The rest comes back soon.`
+              : "None came out today. They'll come back soon.",
+    },
   },
   help: {
     summary: "Help and privacy",
@@ -491,10 +512,11 @@ const en: Copy = {
   form: {
     mine: "My language",
     pickMine: "Select your language",
-    practise: "I want to practise",
+    practise: "I want to practice",
     pick: "Select a language",
-    different: "Pick a language different from yours to practise.",
+    different: "Pick a language different from yours to practice.",
     save: "Save and continue",
+    start: "Start talking",
   },
 };
 
@@ -516,7 +538,7 @@ const de: Copy = {
     "provider-busy":
       "Ich bin gerade etwas überlastet. Gib mir ein paar Sekunden und versuch es noch einmal.",
     "provider-quota":
-      "Mein Stimmguthaben ist aufgebraucht. Es muss bei ElevenLabs aufgeladen werden.",
+      "Meine Stimme ist gerade aufgebraucht. Komm später wieder, dann geht es weiter.",
     "provider-timeout":
       "Ich habe zu lange gebraucht. Versuchen wir es noch einmal?",
     "assessment-incomplete":
@@ -537,8 +559,9 @@ const de: Copy = {
   },
   failed: "Bei mir ist etwas schiefgegangen. Versuchen wir es noch einmal?",
   voiceFailed:
-    "Ich konnte die Stimme nicht abspielen. Tippe, um es noch einmal zu versuchen.",
-  soundBlocked: "Dein Browser blockiert den Ton. Tippe, um den Satz zu hören.",
+    "Ich konnte die Stimme nicht abspielen. Tippe auf „Noch einmal anhören“.",
+  soundBlocked:
+    "Dein Browser blockiert den Ton. Tippe auf „Noch einmal anhören“.",
   saveFailed:
     "Ich konnte deine Sprachen nicht für den nächsten Besuch speichern.",
   stumble: "Wir sind gestolpert",
@@ -599,7 +622,7 @@ const de: Copy = {
       title: "Hör dir an, wie es klingt",
       description: "Danach bist du dran.",
     },
-    tuning: { title: "Gleich…", description: "Ich stimme meine Stimme." },
+    tuning: { title: "Gleich…", description: "Ich wärme meine Stimme auf." },
     closer: "Sag es noch einmal, etwas näher am Mikrofon.",
     louder: "Das war sehr leise. Sag es lauter und nah am Mikrofon.",
     repeat:
@@ -632,7 +655,7 @@ const de: Copy = {
   milestone: {
     title: "3 Sätze, gut gesagt!",
     description:
-      "Du sprichst es wirklich. Tippe auf das Mikrofon, wann immer du weitermachen möchtest.",
+      "Du sprichst schon richtig mit. Tippe aufs Mikrofon für den nächsten Satz.",
   },
   mic: {
     speak: "Sprechen",
@@ -705,13 +728,25 @@ const de: Copy = {
       description: "Du hast dich erinnert. So bleibt es hängen.",
     },
     due: (n) =>
-      n === 1
-        ? "1 Satz zum Wiederholen aus dem Gedächtnis"
-        : `${n} Sätze zum Wiederholen aus dem Gedächtnis`,
+      n === 1 ? "1 Satz aus dem Gedächtnis" : `${n} Sätze aus dem Gedächtnis`,
     start: "Wiederholen",
     forgot: "Weiß ich nicht mehr, zeig ihn mir",
     later: "Den wiederholen wir morgen.",
     leave: "Beenden",
+    again: "Zweiter Versuch",
+    closed: {
+      title: "Alles wiederholt!",
+      summary: (won, total) =>
+        total === 1
+          ? won
+            ? "Du wusstest ihn noch."
+            : "Heute kam er nicht. Er kommt bald wieder."
+          : won === total
+            ? `Du wusstest alle ${total} noch.`
+            : won
+              ? `Du wusstest ${won} von ${total} noch. Der Rest kommt bald wieder.`
+              : "Heute kam keiner. Sie kommen bald wieder.",
+    },
   },
   help: {
     summary: "Hilfe und Datenschutz",
@@ -753,6 +788,7 @@ const de: Copy = {
     pick: "Wähl eine Sprache",
     different: "Wähl zum Üben eine andere Sprache als deine eigene.",
     save: "Speichern und weiter",
+    start: "Jetzt sprechen",
   },
 };
 
@@ -773,7 +809,7 @@ const fr: Copy = {
     "provider-busy":
       "Je suis un peu débordé. Donne-moi quelques secondes et réessaie.",
     "provider-quota":
-      "Je n'ai plus de crédits de voix. Il faut les recharger dans ElevenLabs pour continuer.",
+      "Je n'ai plus de voix pour l'instant. Reviens plus tard et on continue.",
     "provider-timeout": "J'ai mis trop de temps. On réessaie ?",
     "assessment-incomplete":
       "Je n'ai pas entendu toute la phrase. Redis-la en entier.",
@@ -784,18 +820,18 @@ const fr: Copy = {
     "too-many-requests":
       "On va très vite. Repose-toi une petite minute et on continue.",
     "invalid-audio": "L'enregistrement a été coupé. Redis-le.",
-    "capture-failed": "Le micro a coupé. Touche Parler et redis-le.",
+    "capture-failed": "Le micro a coupé. Appuie sur Parler et redis-le.",
     TypeError:
       "On dirait qu'internet est parti. Vérifie ta connexion et on réessaie.",
     TimeoutError:
       "On dirait qu'internet est lent. Vérifie ta connexion et on réessaie.",
   },
   failed: "Quelque chose a raté de mon côté. On réessaie ?",
-  voiceFailed: "Je n'ai pas pu lire la voix. Touche pour réessayer.",
-  soundBlocked: "Ton navigateur bloque le son. Touche pour entendre la phrase.",
+  voiceFailed: "Je n'ai pas pu lancer la voix. Appuie sur « Réécouter ».",
+  soundBlocked: "Ton navigateur bloque le son. Appuie sur « Réécouter ».",
   saveFailed:
     "Je n'ai pas pu enregistrer tes langues pour la prochaine visite.",
-  stumble: "On a trébuché",
+  stumble: "Petit raté",
   dropped: "La connexion a été coupée",
   connection: {
     checking: {
@@ -835,7 +871,7 @@ const fr: Copy = {
     hearing: "Je t'écoute",
     stopped: "En pause",
     waiting: "Je suis toujours là",
-    tapAndSay: (word) => `Touche le micro et dis : ${word}.`,
+    tapAndSay: (word) => `Appuie sur le micro et dis : ${word}.`,
     nowYouWord: "À toi de le dire.",
     wholeListen: {
       title: "C'est ça !",
@@ -867,12 +903,13 @@ const fr: Copy = {
       title: "Bien dit !",
       description: "J'ai tout compris. Passons à une autre.",
     },
-    stoppedPhrase: "Touche le micro pour continuer avec ta phrase.",
-    stoppedFree: "Touche le micro quand tu veux continuer.",
-    waitedPhrase: "Je t'attendais. Touche le micro et répète la phrase.",
-    waitedFree: "Je t'attendais. Touche le micro quand tu veux continuer.",
+    stoppedPhrase: "Appuie sur le micro pour continuer avec ta phrase.",
+    stoppedFree: "Appuie sur le micro quand tu veux continuer.",
+    waitedPhrase: "Je t'attendais. Appuie sur le micro et répète la phrase.",
+    waitedFree: "Je t'attendais. Appuie sur le micro quand tu veux continuer.",
     onceMore: "On recommence",
-    onceMoreMany: "Dis-la calmement. Si tu préfères, touche « Autre phrase ».",
+    onceMoreMany:
+      "Dis-la calmement. Si tu préfères, appuie sur « Autre phrase ».",
     onceMoreCalm: "Dis-la en entier, calmement.",
     nowYou: {
       title: "À toi de la dire !",
@@ -886,7 +923,7 @@ const fr: Copy = {
   milestone: {
     title: "3 phrases bien dites !",
     description:
-      "Tu le parles vraiment. Touche le micro quand tu veux continuer.",
+      "Tu le parles pour de vrai. Appuie sur le micro pour continuer.",
   },
   mic: {
     speak: "Parler",
@@ -945,7 +982,7 @@ const fr: Copy = {
   retry: "Réessayer",
   changeLanguage: "Changer de langue",
   checking: "Je vérifie…",
-  hint: "Touche une fois. J'écoute, je réponds et j'écoute à nouveau.",
+  hint: "Appuie une fois. J'écoute, je réponds et j'écoute à nouveau.",
   pause: "Pause",
   another: "Autre phrase",
   restart: "Recommencer",
@@ -953,19 +990,30 @@ const fr: Copy = {
     title: "Tu t'en souviens ?",
     say: (language) => `Dis-le en ${language}, de mémoire.`,
     label: (at, total) => `De mémoire · ${at} sur ${total}`,
-    tap: (language) => `Touche le micro et dis-le en ${language}.`,
+    tap: (language) => `Appuie sur le micro et dis-le en ${language}.`,
     won: {
       title: "De mémoire !",
       description: "Tu t'en es souvenu. C'est comme ça que ça reste.",
     },
-    due: (n) =>
-      n === 1
-        ? "1 phrase à revoir de mémoire"
-        : `${n} phrases à revoir de mémoire`,
-    start: "Réviser",
+    due: (n) => (n === 1 ? "1 phrase de mémoire" : `${n} phrases de mémoire`),
+    start: "Revoir",
     forgot: "Je ne sais plus, montre-la-moi",
     later: "Celle-là, on la reverra demain.",
     leave: "Quitter",
+    again: "Deuxième essai",
+    closed: {
+      title: "Révision terminée !",
+      summary: (won, total) =>
+        total === 1
+          ? won
+            ? "Tu t'en es souvenu."
+            : "Elle n'est pas sortie aujourd'hui. Elle reviendra bientôt."
+          : won === total
+            ? `Tu t'es souvenu des ${total}.`
+            : won
+              ? `Tu t'es souvenu de ${won} sur ${total}. Le reste reviendra bientôt.`
+              : "Aucune n'est sortie aujourd'hui. Elles reviendront bientôt.",
+    },
   },
   help: {
     summary: "Aide et confidentialité",
@@ -973,10 +1021,10 @@ const fr: Copy = {
       "Dis quelque chose dans ta langue. pío le traduit et te le dit.",
       "Répète-le. pío t'aide jusqu'à ce que tout soit compris.",
       "Si tu parles dans la langue que tu apprends, pío te répond et vous discutez.",
-      "Pour réentendre la phrase, dis « répète » ou touche Écouter.",
+      "Pour réentendre la phrase, dis « répète » ou appuie sur Écouter.",
     ],
     microphone:
-      "Le micro s'allume quand tu touches Parler et se rallume tout seul entre les tours. Mettre en pause, rester silencieux ou quitter cet onglet l'éteint.",
+      "Le micro s'allume quand tu appuies sur Parler et se rallume tout seul entre les tours. Mettre en pause, rester silencieux ou quitter cet onglet l'éteint.",
     policy: "Politique de confidentialité",
     privacy:
       "pío vérifie si chaque mot a été bien compris ; il ne mesure pas les sons exacts. Ta voix est envoyée à ElevenLabs pour te comprendre ; le texte, et le son d'un mot qui n'est pas sorti, à OpenAI pour traduire, discuter et te donner un conseil. Rien n'est enregistré dans une base de données. Tes langues et tes étoiles restent dans ce navigateur.",
@@ -1003,10 +1051,11 @@ const fr: Copy = {
   form: {
     mine: "Ma langue",
     pickMine: "Sélectionne ta langue",
-    practise: "Je veux pratiquer",
+    practise: "Je veux apprendre",
     pick: "Sélectionne une langue",
     different: "Choisis une langue différente de la tienne pour pratiquer.",
     save: "Enregistrer et continuer",
+    start: "Commencer à parler",
   },
 };
 
@@ -1027,7 +1076,7 @@ const it: Copy = {
     "provider-busy":
       "Sono un po' sovraccarico. Dammi qualche secondo e riprova.",
     "provider-quota":
-      "Ho finito i crediti della voce. Bisogna ricaricarli su ElevenLabs per continuare.",
+      "Per ora ho finito la voce. Torna più tardi e continuiamo.",
     "provider-timeout": "Ci ho messo troppo. Riproviamo?",
     "assessment-incomplete":
       "Non ho sentito tutta la frase. Dilla di nuovo, per intero.",
@@ -1046,9 +1095,8 @@ const it: Copy = {
       "Sembra che internet sia lento. Controlla la connessione e riproviamo.",
   },
   failed: "Qualcosa mi è andato storto. Riproviamo?",
-  voiceFailed: "Non sono riuscito a riprodurre la voce. Tocca per riprovare.",
-  soundBlocked:
-    "Il tuo browser ha l'audio bloccato. Tocca per sentire la frase.",
+  voiceFailed: "Non sono riuscito a riprodurre la voce. Tocca «Riascolta».",
+  soundBlocked: "Il tuo browser blocca l'audio. Tocca «Riascolta».",
   saveFailed:
     "Non sono riuscito a salvare le tue lingue per la prossima visita.",
   stumble: "Abbiamo avuto un intoppo",
@@ -1142,8 +1190,7 @@ const it: Copy = {
   },
   milestone: {
     title: "3 frasi dette bene!",
-    description:
-      "Lo stai parlando davvero. Tocca il microfono quando vuoi continuare.",
+    description: "Lo stai parlando davvero. Tocca il microfono per continuare.",
   },
   mic: {
     speak: "Parla",
@@ -1215,14 +1262,25 @@ const it: Copy = {
       title: "A memoria!",
       description: "Te la sei ricordata. È così che resta.",
     },
-    due: (n) =>
-      n === 1
-        ? "1 frase da ripassare a memoria"
-        : `${n} frasi da ripassare a memoria`,
+    due: (n) => (n === 1 ? "1 frase a memoria" : `${n} frasi a memoria`),
     start: "Ripassa",
     forgot: "Non me la ricordo, mostramela",
     later: "Quella la ripassiamo domani.",
     leave: "Esci",
+    again: "Secondo tentativo",
+    closed: {
+      title: "Ripasso fatto!",
+      summary: (won, total) =>
+        total === 1
+          ? won
+            ? "Te la sei ricordata."
+            : "Oggi non è uscita. Torna presto."
+          : won === total
+            ? `Te le sei ricordate tutte e ${total}.`
+            : won
+              ? `Te ne sei ricordate ${won} di ${total}. Il resto torna presto.`
+              : "Oggi non sono uscite. Tornano presto.",
+    },
   },
   help: {
     summary: "Aiuto e privacy",
@@ -1264,11 +1322,12 @@ const it: Copy = {
     pick: "Seleziona una lingua",
     different: "Scegli una lingua diversa dalla tua per esercitarti.",
     save: "Salva e continua",
+    start: "Inizia a parlare",
   },
 };
 
 const pt: Copy = {
-  quote: (word) => `«${word}»`,
+  quote: (word) => `“${word}”`,
   errors: {
     "phrase-too-long": "Essa ficou um pouco longa. Tente uma frase mais curta.",
     NotAllowedError:
@@ -1282,7 +1341,7 @@ const pt: Copy = {
     "provider-busy":
       "Estou um pouco sobrecarregado. Dê-me alguns segundos e tente de novo.",
     "provider-quota":
-      "Acabaram os meus créditos de voz. É preciso recarregá-los no ElevenLabs para continuar.",
+      "Fiquei sem voz por enquanto. Volte mais tarde e a gente continua.",
     "provider-timeout": "Demorei demais. Vamos tentar de novo?",
     "assessment-incomplete":
       "Não consegui ouvir a frase toda. Diga outra vez, completa.",
@@ -1300,10 +1359,9 @@ const pt: Copy = {
       "Parece que a internet está lenta. Verifique a conexão e tentamos de novo.",
   },
   failed: "Algo falhou do meu lado. Vamos tentar de novo?",
-  voiceFailed: "Não consegui reproduzir a voz. Toque para tentar de novo.",
-  soundBlocked:
-    "O seu navegador está com o som bloqueado. Toque para ouvir a frase.",
-  saveFailed: "Não consegui guardar os seus idiomas para a próxima visita.",
+  voiceFailed: "Não consegui reproduzir a voz. Toque em “Ouvir de novo”.",
+  soundBlocked: "O seu navegador bloqueou o som. Toque em “Ouvir de novo”.",
+  saveFailed: "Não consegui salvar os seus idiomas para a próxima visita.",
   stumble: "Tivemos um tropeço",
   dropped: "A conexão caiu",
   connection: {
@@ -1314,7 +1372,7 @@ const pt: Copy = {
     offline: {
       title: "Não consigo me conectar",
       description:
-        "Verifique a internet e tente de novo. Os seus idiomas continuam guardados.",
+        "Verifique a internet e tente de novo. Os seus idiomas continuam salvos.",
     },
     access: {
       title: "Olá! Preciso do seu código",
@@ -1378,7 +1436,7 @@ const pt: Copy = {
     waitedPhrase: "Fiquei esperando. Toque no microfone e repita a frase.",
     waitedFree: "Fiquei esperando. Toque no microfone quando quiser continuar.",
     onceMore: "Mais uma vez",
-    onceMoreMany: "Diga com calma. Se preferir, toque em «Outra frase».",
+    onceMoreMany: "Diga com calma. Se preferir, toque em “Outra frase”.",
     onceMoreCalm: "Diga completa, com calma.",
     nowYou: {
       title: "Agora diga você!",
@@ -1391,8 +1449,7 @@ const pt: Copy = {
   },
   milestone: {
     title: "3 frases bem ditas!",
-    description:
-      "Você já está falando. Toque no microfone quando quiser continuar.",
+    description: "Você já está falando. Toque no microfone para continuar.",
   },
   mic: {
     speak: "Falar",
@@ -1446,7 +1503,7 @@ const pt: Copy = {
     hardMany: "Deram trabalho: ",
   },
   pending: "Ficou pendente:",
-  review: "Rever",
+  review: "Revisar",
   listenAgain: "Ouvir de novo",
   retry: "Tentar de novo",
   changeLanguage: "Mudar idioma",
@@ -1464,14 +1521,25 @@ const pt: Copy = {
       title: "De memória!",
       description: "Você lembrou. É assim que fica.",
     },
-    due: (n) =>
-      n === 1
-        ? "1 frase para rever de memória"
-        : `${n} frases para rever de memória`,
-    start: "Rever",
+    due: (n) => (n === 1 ? "1 frase de memória" : `${n} frases de memória`),
+    start: "Revisar",
     forgot: "Não me lembro, me mostra",
     later: "Essa a gente revê amanhã.",
     leave: "Sair",
+    again: "Segunda tentativa",
+    closed: {
+      title: "Revisão feita!",
+      summary: (won, total) =>
+        total === 1
+          ? won
+            ? "Você lembrou."
+            : "Hoje não saiu. Ela volta logo."
+          : won === total
+            ? `Você lembrou das ${total}.`
+            : won
+              ? `Você lembrou de ${won} de ${total}. O resto volta logo.`
+              : "Hoje não saíram. Elas voltam logo.",
+    },
   },
   help: {
     summary: "Ajuda e privacidade",
@@ -1479,13 +1547,13 @@ const pt: Copy = {
       "Diga algo no seu idioma. O pío traduz e diz para você.",
       "Repita. O pío ajuda até que se entenda tudo.",
       "Se você falar no idioma que está aprendendo, o pío responde e vocês conversam.",
-      "Para ouvir a frase outra vez, diga «repita» ou toque em Ouvir.",
+      "Para ouvir a frase outra vez, diga “repita” ou toque em Ouvir.",
     ],
     microphone:
       "O microfone liga quando você toca em Falar e volta a ligar sozinho entre os turnos. Pausar, ficar em silêncio ou sair desta aba desliga-o.",
     policy: "Política de privacidade",
     privacy:
-      "O pío verifica com que clareza cada palavra foi entendida; não mede sons exatos. A sua voz é enviada à ElevenLabs para entender você; o texto, e o áudio de uma palavra que não saiu, à OpenAI para traduzir, conversar e dar uma dica. Nada é guardado em uma base de dados. Os seus idiomas e estrelas ficam neste navegador.",
+      "O pío verifica com que clareza cada palavra foi entendida; não mede sons exatos. A sua voz é enviada à ElevenLabs para entender você; o texto, e o áudio de uma palavra que não saiu, à OpenAI para traduzir, conversar e dar uma dica. Nada é guardado em uma banco de dados. Os seus idiomas e estrelas ficam neste navegador.",
   },
   settings: { title: "Os seus idiomas", close: "Fechar idiomas" },
   access: {
@@ -1512,7 +1580,8 @@ const pt: Copy = {
     practise: "Quero praticar",
     pick: "Selecione um idioma",
     different: "Escolha um idioma diferente do seu para praticar.",
-    save: "Guardar e continuar",
+    save: "Salvar e continuar",
+    start: "Começar a falar",
   },
 };
 

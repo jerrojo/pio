@@ -50,7 +50,7 @@ export function PhraseCard({
     <article
       // "conversation" is also the name of the page section, whose spacing
       // must not reach this card.
-      className={`phrase-card ${result.outcome === "conversation" ? "reply" : result.outcome}`}
+      className={`phrase-card ${result.outcome === "conversation" ? "reply" : result.outcome} ${result.text.length > 60 ? "long" : ""}`}
       aria-label={copy.card.label}
     >
       <div className="phrase-top">
@@ -109,6 +109,9 @@ export function PhraseCard({
             >
               {word}
               <small
+                // Read aloud it would come out in the wrong voice, between
+                // the words of the phrase.
+                aria-hidden="true"
                 key={meaning ? "meaning" : "waiting"}
                 style={{ animationDelay: `${index * 25}ms` }}
               >

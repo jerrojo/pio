@@ -96,7 +96,7 @@ export function LanguageForm({
         {sameLanguage ? t.different : ""}
       </p>
       <button className="primary full" disabled={!valid}>
-        {t.save} <Icon name="arrow" size={18} />
+        {saved ? t.save : t.start} <Icon name="arrow" size={18} />
       </button>
     </form>
   );

@@ -490,7 +490,13 @@ const scenarios = {
     );
     await audit(c.arg, c.native);
     await js(`window.__cfg.mic = 'ok'`);
-    await clickText(t.retry);
+    // Saying it again is the microphone's own job: there is no second button.
+    await expect(
+      await js(`!document.querySelector('.connection-action')`),
+      "one way to try again, the microphone",
+      c.arg,
+    );
+    await click(".mic-button");
     await until(
       hasCard("translation"),
       20000,
@@ -1501,7 +1507,7 @@ Object.assign(scenarios, {
     await expect(
       (await js(
         `document.querySelector('.language-form .primary').textContent.trim()`,
-      )) === t.form.save,
+      )) === t.form.start,
       "the form is in that language too",
       languages[0],
     );
@@ -1784,7 +1790,7 @@ Object.assign(scenarios, {
     // ...and comes back once at the end of the review.
     if (
       !(await until(
-        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.label(3, 3))}`,
+        `document.querySelector('.quiz .bubble-label')?.textContent === ${JSON.stringify(t.recall.again)}`,
         60000,
         "the missed phrase is asked again",
       ))

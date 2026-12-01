@@ -60,7 +60,10 @@ function distance(a: string, b: string) {
 // sound ("mangé"/"manger", "dass"/"das" are one letter apart).
 export const sameWord = (a: string, b: string) =>
   a === b ||
+  // Not between two three-letter words, where one letter makes another word
+  // ("der", "den", "dem"); "das" and "dass" still sound the same.
   (Math.min(a.length, b.length) >= 3 &&
+    Math.max(a.length, b.length) >= 4 &&
     !/\d/.test(a + b) &&
     distance(a, b) <= 1);
 

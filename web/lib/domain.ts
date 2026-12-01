@@ -139,15 +139,15 @@ export function judge(
   const doubtful = e.words.filter((w) => w.accuracy < 70).length;
   // A single word practised alone only has to be recognisable.
   if (reference && e.words.length === 1)
-    return e.words[0].error === "None" && e.words[0].accuracy >= 45
+    return e.words[0].error === "None" && e.words[0].accuracy >= 50
       ? "accepted"
       : "practice";
-  return e.accuracy >= 72 &&
+  return e.accuracy >= 75 &&
     (!reference || e.completeness! >= 95) &&
     doubtful <= Math.floor(e.words.length / 4) &&
     e.words.every(
       (w) =>
-        w.accuracy >= 50 &&
+        w.accuracy >= 55 &&
         !["Omission", "Insertion", "Mispronunciation"].includes(w.error),
     )
     ? "accepted"

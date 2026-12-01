@@ -1100,12 +1100,38 @@ test("words the recognizer missed but that fit the audio are not counted as miss
       loss: losses[at],
     })),
   });
-  // Every word is in the audio except one.
-  const after = rescue(before, fit([0.8, 0.7, 0.9, 2.1, 0.8], 1.0));
+  // Most of the phrase was missed, so a word only comes back when what was
+  // written down looks like it: "is" is not "ich", and "Kaffee" does not fit.
+  const after = rescue(
+    before,
+    fit([0.8, 0.7, 0.9, 2.1, 0.8], 1.0),
+    "Is mojte ainen Cafe besteyen",
+  );
   assert.deepEqual(
     after.words.filter((w) => w.error === "Omission").map((w) => w.text),
-    ["Kaffee"],
+    ["Ich", "Kaffee"],
   );
+  // Loose speech that the aligner fits to the phrase all the same, heard on
+  // a real attempt: nothing comes back.
+  const loose = scripted("Das finde ich sehr gut.");
+  const sloppy = rescue(
+    scribeEvidence(said("Das bin de ik Sebu", -0.3), loose),
+    {
+      loss: 0.9,
+      words: "Das finde ich sehr gut.".split(" ").map((text, at) => ({
+        text,
+        start: at * 0.3,
+        end: at * 0.3 + 0.25,
+        loss: [0.96, 0.72, 0.8, 0.85, 1.21][at],
+      })),
+    },
+    "Das bin de ik. Sebu.",
+  );
+  assert.deepEqual(
+    sloppy.words.filter((w) => w.error === "Omission").map((w) => w.text),
+    ["finde", "ich", "gut"],
+  );
+  assert.equal(judge(sloppy, loose.id, "de-DE", loose.reference), "practice");
   // Other speech altogether: nothing is rescued.
   const other = rescue(before, fit([2.2, 2.1, 1.9, 2.4, 1.8], 2.1));
   assert.deepEqual(other, before);
@@ -1139,14 +1165,15 @@ test("a different word said in its place is not rescued by the fit", async () =>
     missing("Buen provecho.", "Buon pomeriggio.", [0.77, 1.26]),
     ["pomeriggio"],
   );
-  // An accent written with other letters is still the word.
+  // An accent written with other letters is still the word, as long as
+  // what was written looks like it: "is" does not look like "ich".
   assert.deepEqual(
     missing(
       "Is mojte ainen Cafe besteyen",
       "Ich möchte einen Kaffee bestellen.",
       [0.8, 0.7, 0.9, 0.9, 0.8],
     ),
-    [],
+    ["Ich"],
   );
 });
 

@@ -229,6 +229,16 @@ export function rescue(
   // The whole audio is something else, or the words cannot be paired up.
   // A word said alone has nothing around it to lean on, so it must fit well.
   const limit = evidence.words.length === 1 ? 1 : 1.3;
+  // A second opinion is for the odd word the recognizer missed. When it
+  // missed more than half of the phrase the aligner alone is not believed: it
+  // fits loose speech to the phrase too ("das bin de ik sebu" passed for
+  // "das finde ich sehr gut"). A word then comes back only if something that
+  // was written down looks like it.
+  const missed = evidence.words.filter((w) => w.error === "Omission").length;
+  const many = missed * 2 > evidence.words.length;
+  const written = keysOf(heard, language).filter((word) => !isFiller(word));
+  const echoed = (word: string) =>
+    written.some((other) => likeness(other, word) >= 0.5);
   if (
     fits.filter((w) => w.loss >= 1.3).length * 2 > fits.length ||
     fits.length !== expected.length ||
@@ -238,6 +248,7 @@ export function rescue(
   const words = evidence.words.map((word, at) =>
     word.error === "Omission" &&
     fits[at].long &&
+    (!many || echoed(wanted[at])) &&
     fits[at].loss < (replaced(wanted[at]) ? 0.6 : limit)
       ? {
           ...word,

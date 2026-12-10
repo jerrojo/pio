@@ -15,7 +15,7 @@ export default function Privacy() {
           <Link href="/">← pío</Link>
         </p>
         <h1>Privacidad</h1>
-        <p className="policy-date">Vigente desde el 25 de noviembre de 2026.</p>
+        <p className="policy-date">Vigente desde el 1 de diciembre de 2026.</p>
         <p>
           pío es una app para practicar idiomas hablando. No pide cuenta, no
           muestra anuncios y no te rastrea.
@@ -41,6 +41,15 @@ export default function Privacy() {
           pío no guarda tus grabaciones ni las asocia a tu identidad. Esos
           proveedores las procesan en nuestro nombre y bajo sus propias
           políticas.
+        </p>
+        <h2>Tu permiso</h2>
+        <p>
+          Antes de tu primera frase, pío te dice que tu voz y lo que dices se
+          envían a ElevenLabs y OpenAI, servicios de inteligencia artificial de
+          terceros, y te pide aceptarlo al tocar Empezar. Si no quieres, no
+          empieces: nada se envía hasta que tocas Hablar. Puedes dejar de usar
+          pío cuando quieras; al borrar la app o los datos del navegador se
+          borra todo lo que pío guardó en tu dispositivo.
         </p>
         <h2>Lo que queda registrado</h2>
         <p>
@@ -69,7 +78,7 @@ export default function Privacy() {
 
         <h1 lang="en">Privacy</h1>
         <div lang="en">
-          <p className="policy-date">Effective 25 November 2026.</p>
+          <p className="policy-date">Effective 1 December 2026.</p>
           <p>
             pío is an app for practising languages by speaking. It asks for no
             account, shows no ads and does not track you.
@@ -95,6 +104,15 @@ export default function Privacy() {
             pío does not keep your recordings or link them to your identity.
             Those providers process them on our behalf and under their own
             policies.
+          </p>
+          <h2>Your permission</h2>
+          <p>
+            Before your first phrase, pío tells you that your voice and what you
+            say are sent to ElevenLabs and OpenAI, third-party AI services, and
+            asks you to agree by tapping Start. If you would rather not, do not
+            start: nothing is sent until you tap Speak. You can stop using pío
+            at any time; deleting the app or the browser&apos;s data erases
+            everything pío stored on your device.
           </p>
           <h2>What is logged</h2>
           <p>

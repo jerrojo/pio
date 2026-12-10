@@ -95,6 +95,12 @@ export function LanguageForm({
       >
         {sameLanguage ? t.different : ""}
       </p>
+      {/* Before the first word is sent anywhere: who receives it. */}
+      {!saved && (
+        <p className="consent">
+          {t.consent} <a href="/privacidad">{copyFor(ui).help.policy}</a>
+        </p>
+      )}
       <button className="primary full" disabled={!valid}>
         {saved ? t.save : t.start} <Icon name="arrow" size={18} />
       </button>

@@ -3635,3 +3635,30 @@ body::before {
     transform: translateX(-48px) rotate(-1.5deg);
   }
 }
+
+/* Who hears the learner, said before the first word is sent. */
+.consent {
+  margin: 6px 0 8px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--muted, rgba(255, 255, 255, 0.66));
+  text-align: left;
+}
+.consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+.language-form .consent + .primary {
+  margin-top: 0;
+}
+@media (min-height: 600px) and (max-height: 700px) {
+  .welcome .steps {
+    margin-top: 8px;
+  }
+  /* Room for the note about who hears the learner. */
+  .app-shell .welcome .pio-orb,
+  .app-shell .welcome .pio-orb .pio-nest {
+    width: 96px;
+    height: 96px;
+  }
+}

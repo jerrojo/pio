@@ -7,7 +7,7 @@ const es = {
   errors: {
     "phrase-too-long": "Esa estuvo larguita. Prueba con una frase más corta.",
     NotAllowedError:
-      "Necesito permiso para escucharte. Permite el micrófono en tu navegador y vuelve a intentar.",
+      "Necesito permiso para escucharte. Activa el micrófono para pío en los ajustes de tu teléfono o navegador y vuelve a intentar.",
     NotFoundError:
       "No encuentro ningún micrófono. Conecta uno y vuelve a intentar.",
     NotReadableError:
@@ -35,7 +35,7 @@ const es = {
   } as Record<string, string>,
   failed: "Algo me falló. ¿Lo intentamos otra vez?",
   voiceFailed: "No pude reproducir la voz. Toca «Volver a escuchar».",
-  soundBlocked: "Tu navegador bloqueó el sonido. Toca «Volver a escuchar».",
+  soundBlocked: "El sonido quedó bloqueado. Toca «Volver a escuchar».",
   saveFailed: "No pude guardar tus idiomas para la próxima visita.",
   stumble: "Tuvimos un tropiezo",
   dropped: "Se cortó la conexión",
@@ -62,7 +62,7 @@ const es = {
     fallbackLanguage: "el idioma que aprendes",
     permission: {
       title: "Déjame escucharte",
-      description: "Dale permiso al micrófono en el aviso de tu navegador.",
+      description: "Dale permiso al micrófono en el aviso que aparece.",
     },
     thinking: { title: "Déjame pensar…", description: "Un segundito." },
     place: (at: number, total: number) => `Palabra ${at} de ${total}.`,
@@ -227,10 +227,10 @@ const es = {
       "Para oír la frase otra vez, di «repítelo» o toca Escuchar.",
     ],
     microphone:
-      "El micrófono se enciende al tocar Hablar y vuelve a encenderse solo entre turnos. Pausar, quedarte en silencio o salir de esta pestaña lo apaga.",
+      "El micrófono se enciende al tocar Hablar y vuelve a encenderse solo entre turnos. Pausar, quedarte en silencio o salir de pío lo apaga.",
     policy: "Política de privacidad",
     privacy:
-      "pío revisa qué tan claro se entendió cada palabra; no mide sonidos exactos. Tu voz se envía a ElevenLabs para entenderte; el texto, y el audio de una palabra que no salió, a OpenAI para traducir, conversar y darte un consejo. Nada se guarda en una base de datos. Tus idiomas y estrellas se quedan en este navegador.",
+      "pío revisa qué tan claro se entendió cada palabra; no mide sonidos exactos. Tu voz se envía a ElevenLabs para entenderte; el texto, y el audio de una palabra que no salió, a OpenAI para traducir, conversar y darte un consejo. Nada se guarda en una base de datos. Tus idiomas y estrellas se quedan en este dispositivo.",
   },
   settings: { title: "Tus idiomas", close: "Cerrar idiomas" },
   access: {
@@ -261,6 +261,8 @@ const es = {
     different: "Elige un idioma distinto al tuyo para practicar.",
     save: "Guardar y continuar",
     start: "Empezar a hablar",
+    consent:
+      "Al empezar aceptas enviar tu voz y tus frases a ElevenLabs y OpenAI (IA de terceros) para entenderte y contestarte.",
   },
 };
 export type Copy = typeof es;
@@ -270,7 +272,7 @@ const en: Copy = {
   errors: {
     "phrase-too-long": "That one was a bit long. Try a shorter phrase.",
     NotAllowedError:
-      "I need permission to hear you. Allow the microphone in your browser and try again.",
+      "I need permission to hear you. Turn on the microphone for pío in your phone or browser settings and try again.",
     NotFoundError: "I can't find a microphone. Connect one and try again.",
     NotReadableError:
       "Another app is using your microphone. Close it and try again.",
@@ -297,7 +299,7 @@ const en: Copy = {
   },
   failed: "Something went wrong on my side. Shall we try again?",
   voiceFailed: "I couldn't play the voice. Tap “Listen again”.",
-  soundBlocked: "Your browser blocked the sound. Tap “Listen again”.",
+  soundBlocked: "The sound was blocked. Tap “Listen again”.",
   saveFailed: "I couldn't save your languages for your next visit.",
   stumble: "We hit a bump",
   dropped: "The connection dropped",
@@ -324,7 +326,7 @@ const en: Copy = {
     fallbackLanguage: "the language you're learning",
     permission: {
       title: "Let me hear you",
-      description: "Allow the microphone in your browser's prompt.",
+      description: "Allow the microphone in the prompt that appears.",
     },
     thinking: { title: "Let me think…", description: "Just a second." },
     place: (at, total) => `Word ${at} of ${total}.`,
@@ -487,10 +489,10 @@ const en: Copy = {
       "To hear the phrase again, say “repeat it” or tap Listen.",
     ],
     microphone:
-      "The microphone turns on when you tap Speak and comes back on by itself between turns. Pausing, staying silent or leaving this tab turns it off.",
+      "The microphone turns on when you tap Speak and comes back on by itself between turns. Pausing, staying silent or leaving pío turns it off.",
     policy: "Privacy policy",
     privacy:
-      "pío checks how clearly each word came through; it doesn't measure exact sounds. Your voice is sent to ElevenLabs to understand you; the text, and the audio of a word that didn't come out, to OpenAI to translate, chat and give you a tip. Nothing is stored in a database. Your languages and stars stay in this browser.",
+      "pío checks how clearly each word came through; it doesn't measure exact sounds. Your voice is sent to ElevenLabs to understand you; the text, and the audio of a word that didn't come out, to OpenAI to translate, chat and give you a tip. Nothing is stored in a database. Your languages and stars stay on this device.",
   },
   settings: { title: "Your languages", close: "Close languages" },
   access: {
@@ -521,6 +523,8 @@ const en: Copy = {
     different: "Pick a language different from yours to practice.",
     save: "Save and continue",
     start: "Start talking",
+    consent:
+      "By starting, you agree to send your voice and phrases to ElevenLabs and OpenAI (third-party AI) to understand and answer you.",
   },
 };
 
@@ -530,7 +534,7 @@ const de: Copy = {
     "phrase-too-long":
       "Der war ein bisschen lang. Versuch es mit einem kürzeren Satz.",
     NotAllowedError:
-      "Ich brauche die Erlaubnis, dich zu hören. Erlaube das Mikrofon in deinem Browser und versuch es noch einmal.",
+      "Ich brauche die Erlaubnis, dich zu hören. Schalte das Mikrofon für pío in den Einstellungen deines Telefons oder Browsers ein und versuch es noch einmal.",
     NotFoundError:
       "Ich finde kein Mikrofon. Schließ eins an und versuch es noch einmal.",
     NotReadableError:
@@ -564,8 +568,7 @@ const de: Copy = {
   failed: "Bei mir ist etwas schiefgegangen. Versuchen wir es noch einmal?",
   voiceFailed:
     "Ich konnte die Stimme nicht abspielen. Tippe auf „Noch einmal anhören“.",
-  soundBlocked:
-    "Dein Browser blockiert den Ton. Tippe auf „Noch einmal anhören“.",
+  soundBlocked: "Der Ton wurde blockiert. Tippe auf „Noch einmal anhören“.",
   saveFailed:
     "Ich konnte deine Sprachen nicht für den nächsten Besuch speichern.",
   stumble: "Wir sind gestolpert",
@@ -593,7 +596,7 @@ const de: Copy = {
     fallbackLanguage: "der Sprache, die du lernst",
     permission: {
       title: "Lass mich dich hören",
-      description: "Erlaube das Mikrofon im Hinweis deines Browsers.",
+      description: "Erlaube das Mikrofon im Hinweis, der erscheint.",
     },
     thinking: { title: "Lass mich überlegen…", description: "Einen Moment." },
     place: (at, total) => `Wort ${at} von ${total}.`,
@@ -761,10 +764,10 @@ const de: Copy = {
       "Um den Satz noch einmal zu hören, sag „wiederhol das“ oder tippe auf Anhören.",
     ],
     microphone:
-      "Das Mikrofon geht an, wenn du auf Sprechen tippst, und schaltet sich zwischen den Runden von selbst wieder ein. Pausieren, Schweigen oder das Verlassen dieses Tabs schaltet es aus.",
+      "Das Mikrofon geht an, wenn du auf Sprechen tippst, und schaltet sich zwischen den Runden von selbst wieder ein. Pausieren, Schweigen oder das Verlassen von pío schaltet es aus.",
     policy: "Datenschutzerklärung",
     privacy:
-      "pío prüft, wie klar jedes Wort zu verstehen war; exakte Laute misst es nicht. Deine Stimme wird an ElevenLabs gesendet, um dich zu verstehen; der Text und der Ton eines Wortes, das nicht geklappt hat, an OpenAI, um zu übersetzen, zu plaudern und dir einen Tipp zu geben. Nichts wird in einer Datenbank gespeichert. Deine Sprachen und Sterne bleiben in diesem Browser.",
+      "pío prüft, wie klar jedes Wort zu verstehen war; exakte Laute misst es nicht. Deine Stimme wird an ElevenLabs gesendet, um dich zu verstehen; der Text und der Ton eines Wortes, das nicht geklappt hat, an OpenAI, um zu übersetzen, zu plaudern und dir einen Tipp zu geben. Nichts wird in einer Datenbank gespeichert. Deine Sprachen und Sterne bleiben auf diesem Gerät.",
   },
   settings: { title: "Deine Sprachen", close: "Sprachen schließen" },
   access: {
@@ -795,6 +798,8 @@ const de: Copy = {
     different: "Wähl zum Üben eine andere Sprache als deine eigene.",
     save: "Speichern und weiter",
     start: "Jetzt sprechen",
+    consent:
+      "Mit dem Start stimmst du zu, deine Stimme und deine Sätze an ElevenLabs und OpenAI (KI-Dienste Dritter) zu senden, um dich zu verstehen und dir zu antworten.",
   },
 };
 
@@ -804,7 +809,7 @@ const fr: Copy = {
     "phrase-too-long":
       "Celle-là était un peu longue. Essaie une phrase plus courte.",
     NotAllowedError:
-      "J'ai besoin de ta permission pour t'écouter. Autorise le micro dans ton navigateur et réessaie.",
+      "J'ai besoin de ta permission pour t'écouter. Active le micro pour pío dans les réglages de ton téléphone ou de ton navigateur et réessaie.",
     NotFoundError: "Je ne trouve aucun micro. Branches-en un et réessaie.",
     NotReadableError:
       "Une autre appli utilise ton micro. Ferme-la et réessaie.",
@@ -834,7 +839,7 @@ const fr: Copy = {
   },
   failed: "Quelque chose a raté de mon côté. On réessaie ?",
   voiceFailed: "Je n'ai pas pu lancer la voix. Appuie sur « Réécouter ».",
-  soundBlocked: "Ton navigateur bloque le son. Appuie sur « Réécouter ».",
+  soundBlocked: "Le son a été bloqué. Appuie sur « Réécouter ».",
   saveFailed:
     "Je n'ai pas pu enregistrer tes langues pour la prochaine visite.",
   stumble: "Petit raté",
@@ -862,7 +867,7 @@ const fr: Copy = {
     fallbackLanguage: "la langue que tu apprends",
     permission: {
       title: "Laisse-moi t'écouter",
-      description: "Autorise le micro dans le message de ton navigateur.",
+      description: "Autorise le micro dans le message qui s'affiche.",
     },
     thinking: {
       title: "Laisse-moi réfléchir…",
@@ -1030,10 +1035,10 @@ const fr: Copy = {
       "Pour réentendre la phrase, dis « répète » ou appuie sur Écouter.",
     ],
     microphone:
-      "Le micro s'allume quand tu appuies sur Parler et se rallume tout seul entre les tours. Mettre en pause, rester silencieux ou quitter cet onglet l'éteint.",
+      "Le micro s'allume quand tu appuies sur Parler et se rallume tout seul entre les tours. Mettre en pause, rester silencieux ou quitter pío l'éteint.",
     policy: "Politique de confidentialité",
     privacy:
-      "pío vérifie si chaque mot a été bien compris ; il ne mesure pas les sons exacts. Ta voix est envoyée à ElevenLabs pour te comprendre ; le texte, et le son d'un mot qui n'est pas sorti, à OpenAI pour traduire, discuter et te donner un conseil. Rien n'est enregistré dans une base de données. Tes langues et tes étoiles restent dans ce navigateur.",
+      "pío vérifie si chaque mot a été bien compris ; il ne mesure pas les sons exacts. Ta voix est envoyée à ElevenLabs pour te comprendre ; le texte, et le son d'un mot qui n'est pas sorti, à OpenAI pour traduire, discuter et te donner un conseil. Rien n'est enregistré dans une base de données. Tes langues et tes étoiles restent sur cet appareil.",
   },
   settings: { title: "Tes langues", close: "Fermer les langues" },
   access: {
@@ -1064,6 +1069,8 @@ const fr: Copy = {
     different: "Choisis une langue différente de la tienne pour pratiquer.",
     save: "Enregistrer et continuer",
     start: "Commencer à parler",
+    consent:
+      "En commençant, tu acceptes d'envoyer ta voix et tes phrases à ElevenLabs et OpenAI (IA tierces) pour te comprendre et te répondre.",
   },
 };
 
@@ -1073,7 +1080,7 @@ const it: Copy = {
     "phrase-too-long":
       "Questa era un po' lunga. Prova con una frase più corta.",
     NotAllowedError:
-      "Mi serve il permesso per ascoltarti. Consenti il microfono nel browser e riprova.",
+      "Mi serve il permesso per ascoltarti. Attiva il microfono per pío nelle impostazioni del telefono o del browser e riprova.",
     NotFoundError: "Non trovo nessun microfono. Collegane uno e riprova.",
     NotReadableError:
       "Un'altra app sta usando il tuo microfono. Chiudila e riprova.",
@@ -1104,7 +1111,7 @@ const it: Copy = {
   },
   failed: "Qualcosa mi è andato storto. Riproviamo?",
   voiceFailed: "Non sono riuscito a riprodurre la voce. Tocca «Riascolta».",
-  soundBlocked: "Il tuo browser blocca l'audio. Tocca «Riascolta».",
+  soundBlocked: "L'audio è stato bloccato. Tocca «Riascolta».",
   saveFailed:
     "Non sono riuscito a salvare le tue lingue per la prossima visita.",
   stumble: "Abbiamo avuto un intoppo",
@@ -1132,7 +1139,7 @@ const it: Copy = {
     fallbackLanguage: "la lingua che stai imparando",
     permission: {
       title: "Lasciati ascoltare",
-      description: "Consenti il microfono nell'avviso del tuo browser.",
+      description: "Consenti il microfono nell'avviso che appare.",
     },
     thinking: { title: "Fammi pensare…", description: "Un secondino." },
     place: (at, total) => `Parola ${at} di ${total}.`,
@@ -1299,10 +1306,10 @@ const it: Copy = {
       "Per risentire la frase, di' «ripetilo» o tocca Ascolta.",
     ],
     microphone:
-      "Il microfono si accende quando tocchi Parla e si riaccende da solo tra un turno e l'altro. Mettere in pausa, restare in silenzio o uscire da questa scheda lo spegne.",
+      "Il microfono si accende quando tocchi Parla e si riaccende da solo tra un turno e l'altro. Mettere in pausa, restare in silenzio o uscire da pío lo spegne.",
     policy: "Informativa sulla privacy",
     privacy:
-      "pío controlla quanto si è capita bene ogni parola; non misura i suoni esatti. La tua voce viene inviata a ElevenLabs per capirti; il testo, e l'audio di una parola che non è venuta, a OpenAI per tradurre, conversare e darti un consiglio. Niente viene salvato in un database. Le tue lingue e le tue stelle restano in questo browser.",
+      "pío controlla quanto si è capita bene ogni parola; non misura i suoni esatti. La tua voce viene inviata a ElevenLabs per capirti; il testo, e l'audio di una parola che non è venuta, a OpenAI per tradurre, conversare e darti un consiglio. Niente viene salvato in un database. Le tue lingue e le tue stelle restano su questo dispositivo.",
   },
   settings: { title: "Le tue lingue", close: "Chiudi lingue" },
   access: {
@@ -1333,6 +1340,8 @@ const it: Copy = {
     different: "Scegli una lingua diversa dalla tua per esercitarti.",
     save: "Salva e continua",
     start: "Inizia a parlare",
+    consent:
+      "Iniziando accetti di inviare la tua voce e le tue frasi a ElevenLabs e OpenAI (IA di terze parti) per capirti e risponderti.",
   },
 };
 
@@ -1341,7 +1350,7 @@ const pt: Copy = {
   errors: {
     "phrase-too-long": "Essa ficou um pouco longa. Tente uma frase mais curta.",
     NotAllowedError:
-      "Preciso de permissão para ouvir você. Permita o microfone no navegador e tente de novo.",
+      "Preciso de permissão para ouvir você. Ative o microfone para o pío nos ajustes do telefone ou do navegador e tente de novo.",
     NotFoundError: "Não encontro nenhum microfone. Conecte um e tente de novo.",
     NotReadableError:
       "Outro app está usando o seu microfone. Feche-o e tente de novo.",
@@ -1370,7 +1379,7 @@ const pt: Copy = {
   },
   failed: "Algo falhou do meu lado. Vamos tentar de novo?",
   voiceFailed: "Não consegui reproduzir a voz. Toque em “Ouvir de novo”.",
-  soundBlocked: "O seu navegador bloqueou o som. Toque em “Ouvir de novo”.",
+  soundBlocked: "O som foi bloqueado. Toque em “Ouvir de novo”.",
   saveFailed: "Não consegui salvar os seus idiomas para a próxima visita.",
   stumble: "Tivemos um tropeço",
   dropped: "A conexão caiu",
@@ -1398,7 +1407,7 @@ const pt: Copy = {
     fallbackLanguage: "o idioma que você está aprendendo",
     permission: {
       title: "Deixe-me ouvir você",
-      description: "Permita o microfone no aviso do seu navegador.",
+      description: "Permita o microfone no aviso que aparece.",
     },
     thinking: { title: "Deixe-me pensar…", description: "Um segundinho." },
     place: (at, total) => `Palavra ${at} de ${total}.`,
@@ -1560,10 +1569,10 @@ const pt: Copy = {
       "Para ouvir a frase outra vez, diga “repita” ou toque em Ouvir.",
     ],
     microphone:
-      "O microfone liga quando você toca em Falar e volta a ligar sozinho entre os turnos. Pausar, ficar em silêncio ou sair desta aba desliga-o.",
+      "O microfone liga quando você toca em Falar e volta a ligar sozinho entre os turnos. Pausar, ficar em silêncio ou sair do pío desliga-o.",
     policy: "Política de privacidade",
     privacy:
-      "O pío verifica com que clareza cada palavra foi entendida; não mede sons exatos. A sua voz é enviada à ElevenLabs para entender você; o texto, e o áudio de uma palavra que não saiu, à OpenAI para traduzir, conversar e dar uma dica. Nada é guardado em uma banco de dados. Os seus idiomas e estrelas ficam neste navegador.",
+      "O pío verifica com que clareza cada palavra foi entendida; não mede sons exatos. A sua voz é enviada à ElevenLabs para entender você; o texto, e o áudio de uma palavra que não saiu, à OpenAI para traduzir, conversar e dar uma dica. Nada é guardado em um banco de dados. Os seus idiomas e estrelas ficam neste dispositivo.",
   },
   settings: { title: "Os seus idiomas", close: "Fechar idiomas" },
   access: {
@@ -1594,6 +1603,8 @@ const pt: Copy = {
     different: "Escolha um idioma diferente do seu para praticar.",
     save: "Salvar e continuar",
     start: "Começar a falar",
+    consent:
+      "Ao começar, você aceita enviar a sua voz e as suas frases à ElevenLabs e à OpenAI (IA de terceiros) para entender e responder a você.",
   },
 };
 

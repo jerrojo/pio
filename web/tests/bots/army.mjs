@@ -19,6 +19,7 @@ const { copyFor, languageIn, languageName, ownName } = await import(
   `${web}/lib/copy.ts`
 );
 const { locales, base } = await import(`${web}/lib/domain.ts`);
+const { lessonFor } = await import(`${web}/lib/lessons.ts`);
 const worker = +process.argv[2] || 0,
   workers = +process.argv[3] || 1,
   filter = process.argv[4] || "";
@@ -2292,6 +2293,106 @@ Object.assign(scenarios, {
     );
   },
 });
+Object.assign(scenarios, {
+  // A class: its six cards said one after another, then its scene from
+  // memory, and the class is remembered as taken.
+  async lesson(c) {
+    const t = copyFor(c.native);
+    const found = lessonFor("hello", c.native, c.target);
+    await open(
+      c,
+      { turns: Array(9).fill("ok") },
+      { ...prefs(c.native, c.target), "pio.milestone.v1": "1" },
+    );
+    await audit("offer", c.native);
+    await expect(
+      await clickText(t.lessons.start),
+      "the class is offered on the clear screen",
+      "offer",
+    );
+    const strip = `document.querySelector('.quiz-strip span')?.textContent`;
+    const card = `document.querySelector('.phrase-card > p')?.textContent.replace(/m\\d/g,'').trim()`;
+    if (
+      !(await until(
+        `${strip} === ${JSON.stringify(t.lessons.label(1, 6))} && ${card} === ${JSON.stringify(found.items[0].text)}`,
+        20000,
+        "the first card of the class",
+      ))
+    )
+      return;
+    await audit("card", c.native);
+    if (
+      !(await until(
+        `${strip} === ${JSON.stringify(t.lessons.label(4, 6))}`,
+        70000,
+        "the words give way to the phrases",
+      ))
+    )
+      return;
+    await sleep(700);
+    await audit("phrase", c.native);
+    if (
+      !(await until(
+        `document.querySelector('.quiz p')?.textContent === ${JSON.stringify(found.items[3].ask)}`,
+        60000,
+        "the scene asks the first phrase from memory",
+      ))
+    )
+      return;
+    await audit("scene", c.native);
+    if (
+      !(await until(
+        `document.querySelector('.recap.closed h2')?.textContent === ${JSON.stringify(t.lessons.done)}`,
+        60000,
+        "the class ends",
+      ))
+    )
+      return;
+    await audit("done", c.native);
+    const taken = JSON.parse(
+      (await js(`localStorage.getItem("pio.lessons.v1")`)) || "[]",
+    );
+    await expect(
+      taken.includes(`${c.native}:${c.target}:hello`),
+      "the class is remembered as taken: " + JSON.stringify(taken),
+      "saved",
+    );
+    const kept = JSON.parse(
+      (await js(`localStorage.getItem("pio.recall.v1")`)) || "[]",
+    );
+    await expect(
+      kept.length === 6 && kept.every((k) => k.step === 1),
+      "its six phrases are kept and wait until tomorrow: " +
+        JSON.stringify(kept.map((k) => k.step)),
+      "saved",
+    );
+    // The next class is the one offered now, and the list shows this one as
+    // taken.
+    if (
+      !(await until(
+        `document.querySelector('.revisit.lesson small')?.textContent === ${JSON.stringify(t.lessons.number(2))}`,
+        30000,
+        "the second class is offered",
+      ))
+    )
+      return;
+    await expect(
+      await click(".revisit.lesson .all-classes"),
+      "the list of classes opens",
+      "list",
+    );
+    await sleep(500);
+    await expect(
+      await js(
+        `document.querySelectorAll('.classes li').length === 4 && document.querySelectorAll('.classes .taken').length === 1 && !!document.querySelector('.classes li:nth-child(2) .next')`,
+      ),
+      "four classes, the first taken, the second next",
+      "list",
+    );
+    await audit("list", c.native);
+  },
+});
+for (const n of locales) add("lesson", n, n === "de-DE" ? small : phone);
 for (const n of locales) add("recall", n, n === "de-DE" ? small : phone);
 for (const n of locales) add("recallStuck", n, n === "fr-FR" ? small : phone);
 for (const n of locales) add("leaf", n, n === "de-DE" ? small : phone);
@@ -2317,7 +2418,7 @@ for (const c of mine) {
   try {
     await Promise.race([
       scenarios[c.scenario](c),
-      sleep(150000).then(() => {
+      sleep(c.scenario === "lesson" ? 240000 : 150000).then(() => {
         throw new Error("case took more than 150 s");
       }),
     ]);

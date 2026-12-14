@@ -6,6 +6,7 @@ import {
   addRecall,
   dueRecall,
   gradeRecall,
+  localDay,
   readRecall,
   recallKey,
   recallVerdict,
@@ -47,6 +48,7 @@ import {
 } from "../lib/copy";
 
 import { PhraseCard } from "./PhraseCard";
+import { lessons, lessonTitle } from "../lib/lessons";
 import {
   connectionState,
   mascotMood,
@@ -111,6 +113,14 @@ const statusKey = "pio.status.v1";
 const milestoneKey = "pio.milestone.v1";
 type Lock = { release(): Promise<void> };
 
+type Card = {
+  text: string;
+  proof: string;
+  prompt: string;
+  ask?: string;
+  icon?: string;
+};
+const lessonsKey = "pio.lessons.v1";
 export function Pio() {
   const [loaded, setLoaded] = useState(false),
     [preferences, setPreferences] = useState<Preferences | null>(null),
@@ -203,7 +213,11 @@ export function Pio() {
       label: string;
     } | null>(null),
     // A review just finished: how many came back at the first go.
-    [closed, setClosed] = useState<{ won: number; total: number } | null>(null),
+    [closed, setClosed] = useState<{
+      won: number;
+      total: number;
+      lesson?: boolean;
+    } | null>(null),
     // The phrase just said well came from memory.
     [remembered, setRemembered] = useState(false),
     // The word of the phrase Pío's voice is on right now, to follow along.
@@ -239,6 +253,25 @@ export function Pio() {
     won: number;
   } | null>(null);
   const quizzed = useRef<Recall | null>(null);
+  // A class in progress: its cards in order, the one on screen, and whether
+  // its scene (the phrases asked from memory) has begun.
+  const lesson = useRef<{
+    id: string;
+    title: string;
+    items: Card[];
+    at: number;
+    asked: boolean;
+  } | null>(null);
+  const [course, setCourse] = useState<{
+    at: number;
+    total: number;
+    prompt: string;
+    icon?: string;
+  } | null>(null);
+  // The small picture that goes with each phrase of the class in progress.
+  const icons = useRef(new Map<string, string>());
+  const classes = useRef<HTMLDialogElement>(null);
+  const [taken, setTaken] = useState<string[]>([]);
   // Phrases of this visit that are not yet among the ones kept for review:
   // together they are the deck the learner can leaf through.
   const extras = useRef<{ text: string; proof: string; prompt: string }[]>([]);
@@ -354,6 +387,11 @@ export function Pio() {
       setReview(readReview(localStorage.getItem(reviewKey)));
       recallList.current = readRecall(localStorage.getItem(recallKey));
       setRecalls(recallList.current);
+      const marks: unknown = JSON.parse(
+        localStorage.getItem(lessonsKey) || "[]",
+      );
+      if (Array.isArray(marks))
+        setTaken(marks.filter((m) => typeof m === "string").slice(-200));
       // The last known status shows the microphone at once on a return visit;
       // the real one is confirmed in the background.
       const cached = readStatus(
@@ -486,6 +524,8 @@ export function Pio() {
     retained.current = null;
     drill.current = null;
     recall.current = quizzed.current = null;
+    lesson.current = null;
+    setCourse(null);
     setQuiz(null);
     setRound(null);
     setClosed(null);
@@ -832,8 +872,31 @@ export function Pio() {
     if (r) {
       r.at++;
       if (ask()) return true;
-      // The review is over: say so, with what came back.
-      setClosed({ won: r.won, total: r.total });
+      // The review is over: say so, with what came back. A class ends
+      // with its scene, and is remembered as taken.
+      const L = lesson.current;
+      if (L && preferences) {
+        const mark = `${preferences.native}:${preferences.target}:${L.id}`;
+        const next = [...taken.filter((m) => m !== mark), mark].slice(-200);
+        setTaken(next);
+        try {
+          localStorage.setItem(lessonsKey, JSON.stringify(next));
+        } catch {}
+        // Its words were just said and used in its phrases: like those, they
+        // come back tomorrow, not in a review a minute from now.
+        let list = recallList.current;
+        for (const item of L.items)
+          if (!item.ask)
+            list = list.map((e) =>
+              e.text === item.text && e.step === 0
+                ? gradeRecall([e], e.text, preferences, true)[0]
+                : e,
+            );
+        saveRecall(list);
+        lesson.current = null;
+        setCourse(null);
+      }
+      setClosed({ won: r.won, total: r.total, lesson: !!L });
       setRound(null);
       recall.current = null;
       return false;
@@ -881,6 +944,14 @@ export function Pio() {
       if (prompts.current.size >= 60)
         prompts.current.delete(prompts.current.keys().next().value as string);
       prompts.current.set(reply.text, meaning);
+    }
+    // Anything that is not one of its phrases means the learner has moved
+    // on: the class steps aside.
+    const L = lesson.current,
+      about = reply.reference?.text;
+    if (L && !L.items.some((i) => i.text === about)) {
+      lesson.current = null;
+      setCourse(null);
     }
     const item = quizzed.current;
     quizzed.current = null;
@@ -1184,6 +1255,7 @@ export function Pio() {
         } else
           celebration.current = setTimeout(() => {
             if (token !== epoch.current) return;
+            if (teach()) return;
             if (advance()) {
               if (document.hidden) pause();
               else startRef.current(true);
@@ -1523,8 +1595,10 @@ export function Pio() {
   }
   // The learner's phrases in this pair of languages, oldest first: the ones
   // kept for review and then this visit's new ones.
-  function deck() {
+  function deck(): Card[] {
     if (!preferences) return [];
+    // In a class the cards are the class's own, in its order.
+    if (lesson.current && !lesson.current.asked) return lesson.current.items;
     const pair = `${preferences.native}:${preferences.target}`;
     const kept = recallList.current
       .filter((r) => r.pair === pair)
@@ -1543,8 +1617,27 @@ export function Pio() {
     if (at < 0 || !item || !preferences || live.current === "thinking") return;
     unlockVoice();
     buzz(8);
+    const L = lesson.current;
     reset();
+    if (L && !L.asked) {
+      lesson.current = L;
+      L.at = at + by;
+    }
     setSlide((s) => ({ by, n: s.n + 1 }));
+    show(item);
+  }
+  // Puts a phrase on screen as if it had just been translated: Pío says it
+  // and listens.
+  function show(item: Card) {
+    if (!preferences) return;
+    const L = lesson.current;
+    if (L && !L.asked)
+      setCourse({
+        at: L.at + 1,
+        total: L.items.length,
+        prompt: item.prompt,
+        icon: item.icon,
+      });
     keep({
       id: crypto.randomUUID(),
       outcome: "translation",
@@ -1560,6 +1653,80 @@ export function Pio() {
       voice: item.proof,
     });
     void play(item.text, epoch.current, true);
+  }
+  // A class: its words and phrases one by one, each said by Pío and repeated
+  // by the learner, and then its scene from memory.
+  async function beginLesson(id: string) {
+    if (!preferences) return;
+    unlockVoice();
+    classes.current?.close();
+    reset();
+    const token = epoch.current;
+    go("preparing-voice");
+    try {
+      const response = await checked(
+        await fetch("/api/lesson", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id,
+            native: preferences.native,
+            target: preferences.target,
+          }),
+          signal: anySignal(15000),
+        }),
+      );
+      const found = (await response.json()) as { title: string; items: Card[] };
+      if (token !== epoch.current) return;
+      lesson.current = { id, ...found, at: 0, asked: false };
+      icons.current = new Map(
+        found.items.flatMap((i) =>
+          i.icon ? [[i.text, i.icon] as [string, string]] : [],
+        ),
+      );
+      show(found.items[0]);
+    } catch (error) {
+      if (token !== epoch.current) return;
+      pause();
+      setIssue(message(error, say.current));
+    }
+  }
+  // After a card of the class is said well: the next card, or, once all are
+  // said, the scene. False when no class is going on.
+  function teach() {
+    const L = lesson.current;
+    if (!L || L.asked || recall.current || !preferences) return false;
+    if (L.at + 1 < L.items.length) {
+      L.at++;
+      setSlide((s) => ({ by: 1, n: s.n + 1 }));
+      show(L.items[L.at]);
+      return true;
+    }
+    L.asked = true;
+    setCourse(null);
+    const pair = `${preferences.native}:${preferences.target}`;
+    const queue = L.items
+      .filter((i) => i.ask)
+      .map((i) => ({
+        pair,
+        text: i.text,
+        proof: i.proof,
+        prompt: i.ask as string,
+        step: 0,
+        due: localDay(),
+      }));
+    fresh.current = 0;
+    recall.current = {
+      queue,
+      at: 0,
+      again: new Set(),
+      total: queue.length,
+      won: 0,
+    };
+    if (!ask()) return false;
+    if (document.hidden) pause();
+    else startRef.current(true);
+    return true;
   }
   // Back to a phrase left pending: Pío says it and listens, as if it had
   // just been translated.
@@ -1598,6 +1765,15 @@ export function Pio() {
   const hard = preferences ? hardToday(review, preferences) : [];
   const due = preferences ? dueRecall(recalls, preferences).slice(0, 5) : [];
   const asking = !!quiz && !result;
+  // Classes already taken in this pair of languages, and the first one that
+  // is not (the first of all, once every one is).
+  const took = (id: string) =>
+    !!preferences &&
+    taken.includes(`${preferences.native}:${preferences.target}:${id}`);
+  const upNext = Math.max(
+    0,
+    lessons.findIndex((l) => !took(l.id)),
+  );
   // Where the phrase on screen sits among the learner's phrases. Not during
   // a review, which has its own order.
   const cards = result?.text && !round && recalls ? deck() : [];
@@ -1850,7 +2026,7 @@ export function Pio() {
                 ))}
               </div>
             )}
-            {result?.heard && !round && (
+            {result?.heard && !round && !course && (
               <div className="bubble mine">
                 <span className="bubble-label">{t.youSaid}</span>
                 <p
@@ -1867,7 +2043,7 @@ export function Pio() {
             {asking && (
               <div
                 key={`${quiz.at}${quiz.again}`}
-                className="quiz"
+                className={`quiz ${lesson.current ? "scene" : ""}`}
                 data-left={quiz.left}
               >
                 {quiz.total > 1 && (
@@ -1887,6 +2063,12 @@ export function Pio() {
                   </span>
                 )}
                 <span className="bubble-label">
+                  {lesson.current &&
+                    icons.current.get(reference.current?.text || "") && (
+                      <i className="picture" aria-hidden="true">
+                        {icons.current.get(reference.current?.text || "")}{" "}
+                      </i>
+                    )}
                   {quiz.again
                     ? t.recall.again
                     : t.recall.label(quiz.at, quiz.total)}
@@ -1908,6 +2090,17 @@ export function Pio() {
                 <q lang={preferences.native}>{round.prompt}</q>
               </p>
             )}
+            {course && !round && result?.text && (
+              <p className="quiz-strip pictured">
+                {course.icon && (
+                  <i className="picture" aria-hidden="true">
+                    {course.icon}
+                  </i>
+                )}
+                <span>{t.lessons.label(course.at, course.total)}</span>
+                <q lang={preferences.native}>{course.prompt}</q>
+              </p>
+            )}
             {closed && !result && !asking && !paused && !issue && (
               <div className="recap closed">
                 <span className="quiz-dots" aria-hidden="true">
@@ -1915,7 +2108,9 @@ export function Pio() {
                     <i key={i} className={i < closed.won ? "done" : ""} />
                   ))}
                 </span>
-                <h2>{t.recall.closed.title}</h2>
+                <h2>
+                  {closed.lesson ? t.lessons.done : t.recall.closed.title}
+                </h2>
                 <p>{t.recall.closed.summary(closed.won, closed.total)}</p>
               </div>
             )}
@@ -2002,6 +2197,30 @@ export function Pio() {
                   >
                     <Icon name="refresh" size={18} />
                     {t.recall.start}
+                  </button>
+                </div>
+              ) : !next || closed?.lesson ? (
+                <div className="revisit lesson">
+                  <button
+                    className="all-classes"
+                    aria-label={`${t.lessons.all}. ${t.lessons.offer(upNext + 1)} ${lessonTitle(lessons[upNext].id, ui)}`}
+                    onClick={() => classes.current?.showModal()}
+                  >
+                    <i aria-hidden="true">{lessons[upNext].icon}</i>
+                    <span>
+                      <small>{t.lessons.number(upNext + 1)}</small>
+                      {lessonTitle(lessons[upNext].id, ui)}
+                    </span>
+                    <Icon name="arrow" size={16} />
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() => void beginLesson(lessons[upNext].id)}
+                  >
+                    <Icon name="play" size={18} />
+                    {took(lessons[upNext].id)
+                      ? t.lessons.again
+                      : t.lessons.start}
                   </button>
                 </div>
               ) : next ? (
@@ -2174,6 +2393,39 @@ export function Pio() {
             onNative={setDraft}
           />
         )}
+      </dialog>
+      <dialog
+        ref={classes}
+        className="settings-dialog classes-dialog"
+        aria-labelledby="classes-title"
+      >
+        <div className="dialog-heading">
+          <h2 id="classes-title">{t.lessons.title}</h2>
+          <button
+            aria-label={t.lessons.close}
+            onClick={() => classes.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <ol className="classes">
+          {lessons.map((l, at) => (
+            <li key={l.id}>
+              <button
+                className={took(l.id) ? "taken" : at === upNext ? "next" : ""}
+                disabled={!ready}
+                onClick={() => void beginLesson(l.id)}
+              >
+                <i aria-hidden="true">{l.icon}</i>
+                <span>
+                  <small>{t.lessons.number(at + 1)}</small>
+                  {lessonTitle(l.id, ui)}
+                </span>
+                {took(l.id) && <em>{t.lessons.taken}</em>}
+              </button>
+            </li>
+          ))}
+        </ol>
       </dialog>
     </div>
   );

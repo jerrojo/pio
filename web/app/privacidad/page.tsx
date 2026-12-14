@@ -15,7 +15,7 @@ export default function Privacy() {
           <Link href="/">← pío</Link>
         </p>
         <h1>Privacidad</h1>
-        <p className="policy-date">Vigente desde el 1 de diciembre de 2026.</p>
+        <p className="policy-date">Vigente desde el 14 de diciembre de 2026.</p>
         <p>
           pío es una app para practicar idiomas hablando. No pide cuenta, no
           muestra anuncios y no te rastrea.
@@ -70,6 +70,12 @@ export default function Privacy() {
           seguimiento, y no usamos tu voz para identificarte. pío no está
           dirigido a menores de 13 años.
         </p>
+        <h2>Contacto</h2>
+        <p>
+          Para dudas, ayuda con la app o cualquier pregunta sobre tus datos,
+          escribe a{" "}
+          <a href="mailto:jerovargas@gmail.com">jerovargas@gmail.com</a>.
+        </p>
         <h2>Cambios</h2>
         <p>
           Si cambia lo que pío hace con tus datos, esta página cambia primero y
@@ -78,7 +84,7 @@ export default function Privacy() {
 
         <h1 lang="en">Privacy</h1>
         <div lang="en">
-          <p className="policy-date">Effective 1 December 2026.</p>
+          <p className="policy-date">Effective 14 December 2026.</p>
           <p>
             pío is an app for practising languages by speaking. It asks for no
             account, shows no ads and does not track you.
@@ -131,6 +137,11 @@ export default function Privacy() {
           <p>
             We do not sell data, use advertising or tracking tools, or use your
             voice to identify you. pío is not directed at children under 13.
+          </p>
+          <h2>Contact</h2>
+          <p>
+            For questions, help with the app or anything about your data, write
+            to <a href="mailto:jerovargas@gmail.com">jerovargas@gmail.com</a>.
           </p>
           <h2>Changes</h2>
           <p>

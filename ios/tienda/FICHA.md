@@ -8,15 +8,15 @@ Todo lo que pide App Store Connect, listo para copiar. Los límites de Apple van
 | --- | --- |
 | Identificador (Bundle ID) | `today.pio.app` |
 | SKU | `pio-ios-1` |
-| Versión / compilación | 1.0 / 1 |
+| Versión / compilación | 1.0 / 4 (la compilación 4 ya está en TestFlight y no hay cambios de iPhone después de ella) |
 | Idioma principal | Español (México) |
 | Categoría | Educación |
 | Categoría secundaria | Productividad |
 | Precio | Gratis |
-| Clasificación por edad | 4+ (todas las respuestas del cuestionario en «No» o «Ninguno») |
+| Clasificación por edad | Contesta el cuestionario tal como es la app: la conversación y los consejos los genera una IA (OpenAI). La página de privacidad dice que pío no está dirigido a menores de 13, así que la clasificación final debe ser coherente con eso (13+), o hay que cambiar esa frase de la página. |
 | Política de privacidad | https://pio.today/privacidad |
-| URL de soporte | https://pio.today/privacidad (cámbiala si abres una página de contacto) |
-| Derechos de autor | 2026 + tu nombre o el de tu empresa |
+| URL de soporte | https://pio.today/privacidad (desde el 14 de diciembre tiene una sección de Contacto, que es lo que Apple pide) |
+| Derechos de autor | 2026 + el nombre de quien publica (el de la cuenta de desarrollador o el de tu empresa) |
 | Cifrado | La app ya declara que no usa cifrado propio; no hay que contestar nada |
 
 ## Español (México)
@@ -40,6 +40,11 @@ CÓMO FUNCIONA
 • Si ya te animas, habla directo en el idioma que aprendes y pío conversa contigo.
 • Al terminar la frase ves qué tan claro se te entendió, del 0 al 10.
 
+CLASES CORTAS
+• Cuatro situaciones para empezar: saludar, pedir un café, en el restaurante y pedir ayuda.
+• Cada clase te enseña tres palabras, tres frases que las usan y luego te las pide de memoria.
+• Lo que aprendes vuelve después en tus repasos, cada vez más espaciados.
+
 PENSADA PARA QUIEN LE DA PENA HABLAR
 • Sin rachas que castigan ni lecciones obligatorias.
 • pío nunca te culpa: si no te oyó, te lo dice así.
@@ -51,6 +56,7 @@ Español, inglés, alemán, francés, italiano y portugués, en cualquier combin
 PRIVACIDAD
 • Sin cuenta, sin anuncios y sin rastreo.
 • El micrófono solo se enciende cuando tocas Hablar.
+• Antes de tu primera frase, pío te dice que tu voz se envía a ElevenLabs y OpenAI (IA de terceros) y te pide aceptarlo.
 • Tu voz se envía para entenderte y contestarte; pío no guarda tus grabaciones.
 • Tus idiomas y tus estrellas se quedan en tu teléfono.
 
@@ -82,6 +88,11 @@ HOW IT WORKS
 • When you're ready, speak straight in the language you're learning and pío chats with you.
 • After the whole phrase you see how clearly you were understood, from 0 to 10.
 
+SHORT LESSONS
+• Four situations to start with: saying hello, ordering a coffee, at the restaurant and asking for help.
+• Each lesson teaches three words and three phrases that use them, then asks for them from memory.
+• What you learn comes back later in your reviews, at growing intervals.
+
 MADE FOR PEOPLE WHO FEEL SHY SPEAKING
 • No streaks that punish you, no compulsory lessons.
 • pío never blames you: if it didn't hear you, it says so.
@@ -93,6 +104,7 @@ Spanish, English, German, French, Italian and Portuguese, in any combination. Th
 PRIVACY
 • No account, no ads, no tracking.
 • The microphone only turns on when you tap Speak.
+• Before your first phrase, pío tells you that your voice goes to ElevenLabs and OpenAI (third-party AI) and asks you to agree.
 • Your voice is sent to understand you and answer; pío does not keep your recordings.
 • Your languages and stars stay on your phone.
 
@@ -115,6 +127,8 @@ En `capturas/`, de un iPhone de 6.9" (1320 × 2868), que es el tamaño que Apple
 
 Son del simulador, con el micrófono y el servidor simulados para poder repetir el flujo. La interfaz es la real.
 
+**Hay que tomarlas de nuevo antes de enviar.** Se hicieron el 26 de noviembre, y después cambió lo que se ve: la tarjeta de la frase llena la pantalla (1 de diciembre), la bienvenida pide permiso para la IA de terceros (10 de diciembre) y llegaron las clases (14 de diciembre). Apple rechaza capturas que no muestran la app como es (regla 2.3.3). En la Mac mini: correr el simulador como dice `../LEEME.md`, guardar las pantallas en `es-MX/pantallas` y `en-US/pantallas`, y luego `python3 componer.py`. Conviene cambiar una de las seis por una pantalla de clases.
+
 ## Privacidad de la app (cuestionario de App Store Connect)
 
 ¿Recopilan datos? **Sí.**
@@ -130,7 +144,9 @@ Esto coincide con el archivo `Pio/PrivacyInfo.xcprivacy` de la app y con https:/
 
 ## Notas para la revisión de Apple
 
-> pío needs no account or sign-in. To try it: choose your language and the one to practise, allow the microphone, tap the round button once and say a short sentence in your own language (for example "I would like a coffee, please"). pío answers aloud with the sentence in the other language, listens to you repeat it, and helps with any word that was not understood.
+> pío needs no account or sign-in. To try it: choose your language and the one to practise, read the notice that your voice is sent to ElevenLabs and OpenAI and tap "Start talking" to agree, allow the microphone, tap the round button once and say a short sentence in your own language (for example "I would like a coffee, please"). pío answers aloud with the sentence in the other language, listens to you repeat it, and helps with any word that was not understood.
+>
+> You can also open one of the four short lessons (for example "Ordering a coffee"), which teach three words and three phrases and then ask for them from memory.
 >
 > The app needs the microphone and an internet connection. Speech is processed on our server with ElevenLabs (speech recognition and voice) and OpenAI (translation and conversation); recordings are not stored.
 >

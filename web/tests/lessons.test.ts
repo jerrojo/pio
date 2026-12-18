@@ -31,6 +31,12 @@ test("a class is given in the learner's pair, words first, then a scene", () => 
   assert.equal(lessonTitle("coffee", "en-US"), "Ordering a coffee");
 });
 
+test("eight classes, each with three words and three phrases", () => {
+  assert.equal(lessons.length, 8);
+  assert.equal(new Set(lessons.map((l) => l.id)).size, 8);
+  for (const lesson of lessons) assert.equal(lesson.items.length, 6);
+});
+
 test("no class for an unknown id or for one's own language", () => {
   assert.equal(lessonFor("nope", "es-MX", "de-DE"), null);
   assert.equal(lessonFor("coffee", "es-MX", "es-MX"), null);

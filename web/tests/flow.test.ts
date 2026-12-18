@@ -1413,7 +1413,38 @@ test("a phrase said well comes back from memory after longer and longer gaps", a
     assert.equal(list[0].due, due);
     assert.equal(list[0].step, at + 1);
   }
-  // Missed: it starts over the next day.
+  // With a hint it came back, but not alone: it waits as long as last time.
+  {
+    const { hintOf, reviewRound } = await import("../lib/domain.ts");
+    const helped = gradeRecall(list, "Guten Morgen.", p, "hint", "2027-03-06");
+    assert.deepEqual([helped[0].step, helped[0].due], [6, "2027-04-10"]);
+    assert.equal(hintOf("Einen Kaffee, bitte."), "E____ K_____, b____.");
+    assert.equal(hintOf("¿Dónde está?"), "¿D____ e___?");
+    // A round: the latest five as they were learned, or four and the longest
+    // overdue of the rest.
+    const some = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...list[0],
+        text: `t${i}`,
+        due: `2027-01-${String(10 + i).padStart(2, "0")}`,
+        seen: 100 - i,
+      }));
+    assert.deepEqual(
+      reviewRound(some(5), "2027-03-06").queue.map((e) => e.text),
+      ["t4", "t3", "t2", "t1", "t0"],
+    );
+    const mixed = reviewRound(some(8), "2027-03-06");
+    assert.deepEqual(
+      mixed.queue.map((e) => e.text),
+      ["t3", "t2", "t1", "t0", "t5"],
+    );
+    assert.equal(mixed.old, "t5");
+  }
+  // Missed: it comes back the next day, two gaps back, not from the start.
+  list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
+  assert.deepEqual([list[0].step, list[0].due], [4, "2027-03-07"]);
+  list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
+  list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
   list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
   assert.deepEqual([list[0].step, list[0].due], [0, "2027-03-07"]);
   // The latest practised comes first, whatever is longer overdue.

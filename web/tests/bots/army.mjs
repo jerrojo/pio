@@ -1799,7 +1799,7 @@ Object.assign(scenarios, {
       return;
     await js(`window.__mute = true`);
     await expect(
-      await clickText(t.recall.forgot),
+      (await clickText(t.recall.hint)) && (await clickText(t.recall.forgot)),
       "there is a way out for a phrase not remembered",
       "forgot",
     );
@@ -2384,7 +2384,7 @@ Object.assign(scenarios, {
     await sleep(500);
     await expect(
       await js(
-        `document.querySelectorAll('.classes li').length === 4 && document.querySelectorAll('.classes .taken').length === 1 && !!document.querySelector('.classes li:nth-child(2) .next')`,
+        `document.querySelectorAll('.classes li').length === 8 && document.querySelectorAll('.classes .taken').length === 1 && !!document.querySelector('.classes li:nth-child(2) .next')`,
       ),
       "four classes, the first taken, the second next",
       "list",

@@ -3787,3 +3787,14 @@ body::before {
     display: none;
   }
 }
+
+/* The hint of a phrase asked from memory: first letters, in the voice of the
+   phrase, quieter than the question. */
+.conversation .quiz p.hint {
+  margin-top: 8px;
+  color: var(--mint);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}

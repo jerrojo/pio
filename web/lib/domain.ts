@@ -420,14 +420,17 @@ export function addRecall(
     },
   ].slice(-300);
 }
-// After being asked: from memory it waits longer than the last time; missed,
-// it starts over tomorrow. One practised before its day keeps its day: saying
-// it twice in an afternoon is not remembering it for a week.
+// After being asked: from memory it waits longer than the last time. With a
+// hint it came back, but not alone: it waits as long as the last time, no
+// longer. Missed, it comes back tomorrow and steps back two gaps instead of
+// starting over: what was once known is learned again faster than anew. One
+// practised before its day keeps its day: saying it twice in an afternoon is
+// not remembering it for a week.
 export function gradeRecall(
   list: Recall[],
   text: string,
   p: Preferences,
-  right: boolean,
+  right: boolean | "hint",
   day = localDay(),
   now = Date.now(),
 ): Recall[] {
@@ -436,16 +439,46 @@ export function gradeRecall(
     e.pair !== pair || !samePhrase(e.text, text)
       ? e
       : !right
-        ? { ...e, step: 0, due: later(day, 1), seen: now }
+        ? { ...e, step: Math.max(0, e.step - 2), due: later(day, 1), seen: now }
         : e.due > day
           ? { ...e, seen: now }
-          : {
-              ...e,
-              step: e.step + 1,
-              due: later(day, gaps[Math.min(e.step, gaps.length - 1)]),
-              seen: now,
-            },
+          : right === "hint"
+            ? {
+                ...e,
+                due: later(
+                  day,
+                  gaps[Math.min(Math.max(e.step - 1, 0), gaps.length - 1)],
+                ),
+                seen: now,
+              }
+            : {
+                ...e,
+                step: e.step + 1,
+                due: later(day, gaps[Math.min(e.step, gaps.length - 1)]),
+                seen: now,
+              },
   );
+}
+// A hint for a phrase asked from memory: the first letter of each word and
+// the length of the rest. Enough to find it, not to read it.
+export const hintOf = (text: string) =>
+  text
+    .normalize("NFC")
+    .replace(
+      /\p{L}[\p{L}\p{M}]*/gu,
+      (word) => [...word][0] + "_".repeat([...word].length - 1),
+    );
+// A review of a few phrases: the latest ones, in the order they were learned,
+// and, when older ones are overdue as well, the longest overdue of them in
+// the last place. Mixing an old one in is what keeps it from being lost.
+export function reviewRound(due: Recall[], day = localDay(), size = 5) {
+  const rest = due.slice(size).filter((e) => e.due < day);
+  if (!rest.length) return { queue: due.slice(0, size).reverse(), old: "" };
+  const old = rest.reduce((a, b) => (b.due < a.due ? b : a));
+  return {
+    queue: [...due.slice(0, size - 1).reverse(), old],
+    old: old.text,
+  };
 }
 // Asked in a review today: it is not offered again until its day.
 export const reviewedRecall = (

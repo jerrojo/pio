@@ -11,6 +11,8 @@ import {
   recallKey,
   recallVerdict,
   reviewedRecall,
+  reviewRound,
+  hintOf,
   type Recall,
   countMastery,
   hardToday,
@@ -206,7 +208,11 @@ export function Pio() {
       again: boolean;
       // Cards still to come after this one.
       left: number;
+      // An older phrase mixed into the review.
+      old: boolean;
     } | null>(null),
+    // The hint asked for the phrase on turn.
+    [hint, setHint] = useState(""),
     // The question of the review on turn, kept in sight while its phrase is
     // shown and practised.
     [round, setRound] = useState<{
@@ -246,6 +252,8 @@ export function Pio() {
   // already given a second go after a miss.
   const recall = useRef<{
     queue: Recall[];
+    // The older phrase mixed in, when there is one.
+    old?: string;
     at: number;
     again: Set<string>;
     // How many phrases the review set out with, and how many came back at
@@ -254,6 +262,7 @@ export function Pio() {
     won: number;
   } | null>(null);
   const quizzed = useRef<Recall | null>(null);
+  const hinted = useRef(false);
   // A class in progress: its cards in order, the one on screen, and whether
   // its scene (the phrases asked from memory) has begun.
   const lesson = useRef<{
@@ -801,7 +810,7 @@ export function Pio() {
   }
   // A phrase asked from memory came out or did not. One that did not gets a
   // second go at the end of the same review.
-  function settle(item: Recall, right: boolean) {
+  function settle(item: Recall, right: boolean | "hint") {
     if (!preferences) return;
     const graded = gradeRecall(
       recallList.current,
@@ -845,20 +854,25 @@ export function Pio() {
     loose.current = false;
     proofs.current.set(item.text, item.proof);
     quizzed.current = item;
+    hinted.current = false;
+    setHint("");
     const again = r.at >= r.total,
-      at = Math.min(r.at + 1, r.total);
+      at = Math.min(r.at + 1, r.total),
+      old = !again && item.text === r.old;
     setQuiz({
       prompt: item.prompt,
       at,
       total: r.total,
       again,
       left: r.queue.length - r.at - 1,
+      old,
     });
     setRound({
       prompt: item.prompt,
       label: again
         ? say.current.recall.again
-        : say.current.recall.label(at, r.total),
+        : say.current.recall.label(at, r.total) +
+          (old ? ` · ${say.current.recall.old}` : ""),
     });
     setClosed(null);
     return true;
@@ -867,8 +881,9 @@ export function Pio() {
   // latest five, in the order they were learned.
   function beginReview(due: Recall[]) {
     fresh.current = 0;
-    const queue = due.slice(0, 5).reverse();
+    const { queue, old } = reviewRound(due);
     recall.current = {
+      old,
       queue,
       at: 0,
       again: new Set(),
@@ -977,7 +992,8 @@ export function Pio() {
       recall.current = null;
       resting.current = true;
       setRound(null);
-    } else if (item && verdict) settle(item, verdict === "right");
+    } else if (item && verdict)
+      settle(item, verdict === "right" && (hinted.current ? "hint" : true));
     else if (reply.outcome === "accepted" && reply.reference) {
       const text = reply.reference.text;
       const next = addRecall(
@@ -1775,7 +1791,7 @@ export function Pio() {
   const today = preferences ? countMastery(entries, preferences) : 0;
   const days = preferences ? streak(entries, preferences) : 0;
   const hard = preferences ? hardToday(review, preferences) : [];
-  const due = preferences ? dueRecall(recalls, preferences).slice(0, 5) : [];
+  const due = preferences ? dueRecall(recalls, preferences) : [];
   const asking = !!quiz && !result;
   // Classes already taken in this pair of languages, and the first one that
   // is not (the first of all, once every one is).
@@ -2083,17 +2099,35 @@ export function Pio() {
                     )}
                   {quiz.again
                     ? t.recall.again
-                    : t.recall.label(quiz.at, quiz.total)}
+                    : t.recall.label(quiz.at, quiz.total) +
+                      (quiz.old ? ` · ${t.recall.old}` : "")}
                 </span>
                 <p lang={preferences.native}>{quiz.prompt}</p>
+                {hint && (
+                  <p className="hint" lang={preferences.target}>
+                    {hint}
+                  </p>
+                )}
                 {/* The way out sits with the question, where the eye is: not
                     knowing it is part of a review, never a dead end. */}
-                {phase !== "thinking" && phase !== "permission" && (
-                  <button className="secondary full" onClick={reveal}>
-                    <Icon name="play" size={18} />
-                    {t.recall.forgot}
-                  </button>
-                )}
+                {phase !== "thinking" &&
+                  phase !== "permission" &&
+                  (hint ? (
+                    <button className="secondary full" onClick={reveal}>
+                      <Icon name="play" size={18} />
+                      {t.recall.forgot}
+                    </button>
+                  ) : (
+                    <button
+                      className="secondary full"
+                      onClick={() => {
+                        hinted.current = true;
+                        setHint(hintOf(reference.current?.text || ""));
+                      }}
+                    >
+                      {t.recall.hint}
+                    </button>
+                  ))}
               </div>
             )}
             {round && result?.text && (
@@ -2123,7 +2157,10 @@ export function Pio() {
                 <h2>
                   {closed.lesson ? t.lessons.done : t.recall.closed.title}
                 </h2>
-                <p>{t.recall.closed.summary(closed.won, closed.total)}</p>
+                <p>
+                  {t.recall.closed.summary(closed.won, closed.total)}
+                  {closed.lesson ? ` ${t.lessons.tomorrow}` : ""}
+                </p>
               </div>
             )}
             {result?.text && (
@@ -2198,7 +2235,7 @@ export function Pio() {
               !result?.text &&
               (offer && !closed?.lesson ? (
                 <div className="revisit due">
-                  <p>{t.recall.due(due.length)}</p>
+                  <p>{t.recall.due(Math.min(due.length, 5))}</p>
                   <button
                     className="secondary"
                     onClick={() => {

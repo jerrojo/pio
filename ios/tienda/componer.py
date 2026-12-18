@@ -11,6 +11,8 @@ sets = {
         ("4-parts", "Stuck on a word?<br><em>Practice only that.</em>", "pío slows down and gives you a tip.", "partes", "escucha", "left"),
         ("5-star", "Nail the phrase,<br><em>earn your star</em>", "See how clearly you were understood.", "logro", "celebra", "right"),
         ("6-free", "6 languages.<br><em>Zero pressure.</em>", "No account. Spanish, English, German, French, Italian, Portuguese.", "inicio", "viajero", "left"),
+        ("7-classes", "8 classes<br><em>for your trip</em>", "Greetings, coffee, the hotel and more.", "clases", "animo", "right"),
+        ("8-hint", "Can't recall it?<br><em>pío gives you a hint</em>", "Review from memory what you've already said.", "pista", "escucha", "left"),
     ],
     "es-MX": [
         ("1-aprende", "Aprende un idioma<br><em>hablando</em>", "Dilo a tu manera. pío te enseña cómo.", "inicio", "saluda", "right"),
@@ -19,6 +21,8 @@ sets = {
         ("4-partes", "¿Una palabra difícil?<br><em>Practica solo esa.</em>", "pío la dice despacio y te da un consejo.", "partes", "escucha", "left"),
         ("5-estrella", "Di bien la frase<br><em>y gana tu estrella</em>", "Mira qué tan claro se te entendió.", "logro", "celebra", "right"),
         ("6-idiomas", "6 idiomas.<br><em>Cero presión.</em>", "Sin cuenta. Español, inglés, alemán, francés, italiano y portugués.", "inicio", "viajero", "left"),
+        ("7-clases", "8 clases<br><em>para tu viaje</em>", "Saludar, pedir un café, el hotel y más.", "clases", "animo", "right"),
+        ("8-pista", "¿No te acuerdas?<br><em>pío te da una pista</em>", "Repasa de memoria lo que ya dijiste.", "pista", "escucha", "left"),
     ],
 }
 page = """<!doctype html><meta charset="utf-8">
@@ -39,7 +43,7 @@ p{margin:34px 0 0;padding:0 110px;font:700 54px/1.3 Nunito,sans-serif;color:#a9b
 <div class="phone"><img src="%(lang)s/pantallas/%(screen)s.png"></div>
 <img class="pio" src="arte/%(art)s-m.png">
 """
-glows = ["#1f4a45", "#4a2a26", "#1c3a52", "#3a2f52", "#4a4220", "#1f4a45"]
+glows = ["#1f4a45", "#4a2a26", "#1c3a52", "#3a2f52", "#4a4220", "#1f4a45", "#1c3a52", "#4a4220"]
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 for lang, panels in sets.items():
     for i, (name, title, sub, screen, art, side) in enumerate(panels):

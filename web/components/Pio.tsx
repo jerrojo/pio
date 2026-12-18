@@ -10,6 +10,7 @@ import {
   readRecall,
   recallKey,
   recallVerdict,
+  reviewedRecall,
   type Recall,
   countMastery,
   hardToday,
@@ -802,7 +803,17 @@ export function Pio() {
   // second go at the end of the same review.
   function settle(item: Recall, right: boolean) {
     if (!preferences) return;
-    saveRecall(gradeRecall(recallList.current, item.text, preferences, right));
+    const graded = gradeRecall(
+      recallList.current,
+      item.text,
+      preferences,
+      right,
+    );
+    // The scene of a class is part of learning it: its phrases can still be
+    // practised today.
+    saveRecall(
+      lesson.current ? graded : reviewedRecall(graded, item.text, preferences),
+    );
     const r = recall.current;
     if (right && r && !r.again.has(item.text)) r.won++;
     if (!right && r && !r.again.has(item.text)) {
@@ -852,10 +863,11 @@ export function Pio() {
     setClosed(null);
     return true;
   }
-  // A few at a time: a review is a pause between phrases, not a lesson.
+  // A few at a time: a review is a pause between phrases, not a lesson. The
+  // latest five, in the order they were learned.
   function beginReview(due: Recall[]) {
     fresh.current = 0;
-    const queue = due.slice(0, 5);
+    const queue = due.slice(0, 5).reverse();
     recall.current = {
       queue,
       at: 0,
@@ -2184,7 +2196,7 @@ export function Pio() {
               !issue &&
               !asking &&
               !result?.text &&
-              (offer ? (
+              (offer && !closed?.lesson ? (
                 <div className="revisit due">
                   <p>{t.recall.due(due.length)}</p>
                   <button

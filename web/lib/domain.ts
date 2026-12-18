@@ -378,6 +378,10 @@ export type Recall = {
   step: number;
   // The day it is next asked.
   due: string;
+  // When it was last said well or asked, and the day it was last asked in a
+  // review: what makes the latest phrases the first to be practised.
+  seen?: number;
+  asked?: string;
 };
 export const recallKey = "pio.recall.v1";
 // Days until the next time, by how many times it has come from memory.
@@ -395,6 +399,7 @@ export function addRecall(
   proof: string | undefined,
   p: Preferences,
   day = localDay(),
+  now = Date.now(),
 ): Recall[] {
   const text = r.reference?.text,
     pair = `${p.native}:${p.target}`;
@@ -411,31 +416,49 @@ export function addRecall(
       prompt: prompt.trim().slice(0, 500),
       step: 0,
       due: day,
+      seen: now,
     },
   ].slice(-300);
 }
 // After being asked: from memory it waits longer than the last time; missed,
-// it starts over tomorrow.
+// it starts over tomorrow. One practised before its day keeps its day: saying
+// it twice in an afternoon is not remembering it for a week.
 export function gradeRecall(
   list: Recall[],
   text: string,
   p: Preferences,
   right: boolean,
   day = localDay(),
+  now = Date.now(),
 ): Recall[] {
   const pair = `${p.native}:${p.target}`;
   return list.map((e) =>
     e.pair !== pair || !samePhrase(e.text, text)
       ? e
-      : right
-        ? {
-            ...e,
-            step: e.step + 1,
-            due: later(day, gaps[Math.min(e.step, gaps.length - 1)]),
-          }
-        : { ...e, step: 0, due: later(day, 1) },
+      : !right
+        ? { ...e, step: 0, due: later(day, 1), seen: now }
+        : e.due > day
+          ? { ...e, seen: now }
+          : {
+              ...e,
+              step: e.step + 1,
+              due: later(day, gaps[Math.min(e.step, gaps.length - 1)]),
+              seen: now,
+            },
   );
 }
+// Asked in a review today: it is not offered again until its day.
+export const reviewedRecall = (
+  list: Recall[],
+  text: string,
+  p: Preferences,
+  day = localDay(),
+): Recall[] =>
+  list.map((e) =>
+    e.pair === `${p.native}:${p.target}` && samePhrase(e.text, text)
+      ? { ...e, asked: day }
+      : e,
+  );
 // What an answer says about the phrase that was asked from memory. Said well
 // it was remembered, and so it was when every word of it was heard but not all
 // of them clearly: memory is what is asked here, and the sounds are practised
@@ -457,11 +480,25 @@ export function recallVerdict(
     return samePhrase(reply.text, asked) ? "wrong" : "aside";
   return reply.outcome === "conversation" ? "aside" : null;
 }
-// What is to be asked today: the longest overdue first, today's own last.
+// What there is to practise today: what is due, and what was learned today
+// and not yet asked in a review. The latest first: a learner who has just
+// taken a class practises that class, not a phrase from weeks ago.
 export const dueRecall = (list: Recall[], p: Preferences, day = localDay()) =>
   list
-    .filter((e) => e.pair === `${p.native}:${p.target}` && e.due <= day)
-    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    .map((e, at) => ({ e, at }))
+    .filter(
+      ({ e }) =>
+        e.pair === `${p.native}:${p.target}` &&
+        (e.due <= day ||
+          (e.asked !== day && !!e.seen && localDay(new Date(e.seen)) === day)),
+    )
+    .sort(
+      (a, b) =>
+        (b.e.seen ?? 0) - (a.e.seen ?? 0) ||
+        (a.e.due < b.e.due ? 1 : a.e.due > b.e.due ? -1 : 0) ||
+        b.at - a.at,
+    )
+    .map(({ e }) => e);
 export function readRecall(raw: string | null): Recall[] {
   try {
     const list: unknown = JSON.parse(raw || "[]");
@@ -489,6 +526,8 @@ export function readRecall(raw: string | null): Recall[] {
         prompt: e.prompt,
         step: e.step,
         due: e.due,
+        ...(Number.isFinite(e.seen) && e.seen > 0 ? { seen: e.seen } : {}),
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(e.asked) ? { asked: e.asked } : {}),
       }));
   } catch {
     return [];

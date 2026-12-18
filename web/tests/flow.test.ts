@@ -1375,6 +1375,7 @@ test("a phrase said well comes back from memory after longer and longer gaps", a
     proof,
     p,
     "2026-11-29",
+    1,
   );
   assert.deepEqual(list[0], {
     pair: "es-MX:de-DE",
@@ -1383,6 +1384,7 @@ test("a phrase said well comes back from memory after longer and longer gaps", a
     prompt: "Buenos días",
     step: 0,
     due: "2026-11-29",
+    seen: 1,
   });
   // Said again the same day, it keeps its place.
   assert.equal(
@@ -1414,12 +1416,51 @@ test("a phrase said well comes back from memory after longer and longer gaps", a
   // Missed: it starts over the next day.
   list = gradeRecall(list, "Guten Morgen.", p, false, "2027-03-06");
   assert.deepEqual([list[0].step, list[0].due], [0, "2027-03-07"]);
-  // The longest overdue is asked first.
-  list = addRecall(list, won("Danke."), "Gracias", proof, p, "2027-03-01");
+  // The latest practised comes first, whatever is longer overdue.
+  const at = (y: number, m: number, d: number) =>
+    new Date(y, m - 1, d, 12).getTime();
+  list = [{ ...list[0], seen: at(2027, 3, 6) }];
+  list = addRecall(
+    list,
+    won("Danke."),
+    "Gracias",
+    proof,
+    p,
+    "2027-03-01",
+    at(2027, 3, 1),
+  );
   assert.deepEqual(
     dueRecall(list, p, "2027-03-08").map((e) => e.text),
-    ["Danke.", "Guten Morgen."],
+    ["Guten Morgen.", "Danke."],
   );
+  // Without a date of their own, the one due latest is the latest.
+  assert.deepEqual(
+    dueRecall(
+      list.map(({ seen: _, ...e }) => e),
+      p,
+      "2027-03-08",
+    ).map((e) => e.text),
+    ["Guten Morgen.", "Danke."],
+  );
+  // Learned today and due tomorrow: it can be practised today, once. Said
+  // well before its day it keeps its day; missed, it starts over.
+  {
+    const { reviewedRecall } = await import("../lib/domain.ts");
+    const noon = at(2027, 3, 8);
+    let today = gradeRecall(list, "Danke.", p, true, "2027-03-08", noon);
+    const danke = () => today.find((e) => e.text === "Danke.")!;
+    assert.deepEqual([danke().step, danke().due], [1, "2027-03-09"]);
+    assert.equal(dueRecall(today, p, "2027-03-08")[0].text, "Danke.");
+    today = gradeRecall(today, "Danke.", p, true, "2027-03-08", noon + 1);
+    assert.deepEqual([danke().step, danke().due], [1, "2027-03-09"]);
+    today = reviewedRecall(today, "Danke.", p, "2027-03-08");
+    assert.deepEqual(
+      dueRecall(today, p, "2027-03-08").map((e) => e.text),
+      ["Guten Morgen."],
+    );
+    assert.equal(dueRecall(today, p, "2027-03-09")[0].text, "Danke.");
+    assert.deepEqual(readRecall(JSON.stringify(today)), today);
+  }
   // What is stored survives a round trip; anything malformed is dropped.
   assert.deepEqual(readRecall(JSON.stringify(list)), list);
   assert.deepEqual(readRecall("{"), []);

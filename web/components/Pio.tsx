@@ -2121,8 +2121,14 @@ export function Pio() {
                     <button
                       className="secondary full"
                       onClick={() => {
+                        // Nothing to hint with is no reason to be stuck:
+                        // the phrase is shown instead.
+                        const next = hintOf(
+                          reference.current?.text || "",
+                        ).trim();
+                        if (!next) return reveal();
                         hinted.current = true;
-                        setHint(hintOf(reference.current?.text || ""));
+                        setHint(next);
                       }}
                     >
                       {t.recall.hint}

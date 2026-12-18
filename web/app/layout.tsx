@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     images: [{ url: "/pio/share.jpg", width: 1200, height: 630, alt: "pío" }],
   },
   twitter: { card: "summary_large_image", images: ["/pio/share.jpg"] },
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
   icons: { icon: "/pio/icon.png", apple: "/pio/apple-icon.png" },
   // Opens full screen, like an app, when added to the home screen.
   appleWebApp: {
